@@ -1,0 +1,19 @@
+{
+  "name": "shuati-zhushou",
+  "version": "1.0.0",
+  "description": "刷题助手 - 多科目刷题 Android 应用（内置毛中特题库）",
+  "private": true,
+  "scripts": {
+    "add:android": "cap add android",
+    "sync": "cap sync android",
+    "open:android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/assets": "^3.0.5"
+  }
+}

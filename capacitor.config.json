@@ -1,0 +1,12 @@
+{
+  "appId": "com.shuti.zhushou",
+  "appName": "刷题助手",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#f4f5f7",
+    "allowMixedContent": false
+  },
+  "server": {
+    "androidScheme": "https"
+  }
+}

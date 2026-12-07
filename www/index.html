@@ -1,0 +1,2150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#c62828">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>刷题助手</title>
+<style>
+/* ============ 刷题助手 样式 ============ */
+:root {
+  --primary: #c62828;
+  --primary-dark: #8e1c1c;
+  --primary-soft: #fdecec;
+  --bg: #f4f5f7;
+  --card: #ffffff;
+  --text: #1f2329;
+  --muted: #86909c;
+  --line: #e5e6eb;
+  --ok: #16a34a;
+  --ok-soft: #e8f7ee;
+  --bad: #dc2626;
+  --bad-soft: #fdeaea;
+  --warn: #d97706;
+  --blue: #2563eb;
+  --purple: #7c3aed;
+  --teal: #0d9488;
+  --pink: #db2777;
+  --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --radius: 14px;
+  --tabbar-h: 58px;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 15px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+}
+#app { max-width: 560px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; position: relative; }
+
+/* ---- 顶栏 ---- */
+#topbar {
+  position: sticky; top: 0; z-index: 20;
+  background: linear-gradient(135deg, #b71c1c, #d32f2f);
+  color: #fff;
+  padding: calc(10px + env(safe-area-inset-top)) 16px 10px;
+  display: flex; align-items: center; gap: 10px;
+  box-shadow: 0 2px 8px rgba(183,28,28,.25);
+}
+#topbar .app-title { font-size: 18px; font-weight: 700; letter-spacing: .5px; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#topbar .app-sub { font-size: 11px; opacity: .85; font-weight: 400; }
+#topbar button {
+  background: rgba(255,255,255,.16); border: none; color: #fff;
+  border-radius: 10px; padding: 7px 12px; font-size: 13px; font-weight: 600;
+  display: flex; align-items: center; gap: 4px; cursor: pointer;
+}
+#topbar button:active { background: rgba(255,255,255,.3); }
+
+/* ---- 主视图 ---- */
+#view { flex: 1; padding: 14px 14px calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 22px); }
+.screen { animation: fadeIn .18s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px);} to { opacity: 1; transform: none;} }
+
+/* ---- 卡片 ---- */
+.card {
+  background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 14px; margin-bottom: 12px;
+}
+.card h3 { margin: 0 0 8px; font-size: 15px; }
+.card .muted { color: var(--muted); font-size: 13px; }
+
+/* ---- 统计条 ---- */
+.stat-row { display: flex; gap: 10px; margin-bottom: 12px; }
+.stat-box {
+  flex: 1; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 12px 10px; text-align: center;
+}
+.stat-box .num { font-size: 22px; font-weight: 800; color: var(--primary); }
+.stat-box .lbl { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+/* ---- 按钮 ---- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border: none; border-radius: 12px; padding: 11px 16px; font-size: 15px; font-weight: 600;
+  cursor: pointer; transition: transform .06s ease, opacity .12s ease;
+  background: var(--primary); color: #fff; min-height: 44px;
+}
+.btn:active { transform: scale(.97); }
+.btn.block { width: 100%; }
+.btn.ghost { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
+.btn.plain { background: var(--primary-soft); color: var(--primary-dark); }
+.btn.gray { background: #f2f3f5; color: var(--text); }
+.btn.small { padding: 6px 12px; font-size: 13px; min-height: 34px; border-radius: 10px; }
+.btn.danger { background: var(--bad-soft); color: var(--bad); }
+.btn.ok { background: var(--ok); }
+.btn:disabled { opacity: .45; pointer-events: none; }
+.row-btns { display: flex; gap: 10px; margin-top: 12px; }
+.row-btns .btn { flex: 1; }
+
+/* ---- 题库卡片 ---- */
+.bank-card { cursor: pointer; }
+.bank-card .bank-name { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.bank-card .bank-meta { color: var(--muted); font-size: 12.5px; margin: 4px 0 8px; }
+.progress-outer { height: 8px; background: #eceef1; border-radius: 99px; overflow: hidden; margin: 6px 0; }
+.progress-inner { height: 100%; background: linear-gradient(90deg, #ef5350, #e53935); border-radius: 99px; transition: width .3s ease; }
+.progress-inner.ok { background: linear-gradient(90deg, #34d399, #059669); }
+.bank-card .bank-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+.bank-card .acc { font-size: 13px; color: var(--muted); }
+.bank-card .acc b { color: var(--ok); font-size: 15px; }
+.tag-builtin { background: var(--primary-soft); color: var(--primary-dark); font-size: 10px; padding: 1px 7px; border-radius: 6px; font-weight: 600; flex-shrink: 0; }
+.tag-user { background: #eef2ff; color: #3730a3; font-size: 10px; padding: 1px 7px; border-radius: 6px; font-weight: 600; flex-shrink: 0; }
+
+/* ---- 题型徽标 ---- */
+.type-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 7px; flex-shrink: 0; }
+.tb-single { background: #e8f0fe; color: var(--blue); }
+.tb-multi { background: #f1e9fe; color: var(--purple); }
+.tb-judge { background: #fff4e5; color: var(--warn); }
+.tb-short { background: #e0f5f3; color: var(--teal); }
+.tb-material { background: #fde8f0; color: var(--pink); }
+.tb-essay { background: #fde8f0; color: var(--pink); }
+
+/* ---- 筛选 chips ---- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  border: 1.5px solid var(--line); background: #fff; border-radius: 99px;
+  padding: 7px 14px; font-size: 13.5px; color: var(--text); cursor: pointer; font-weight: 500;
+}
+.chip.on { background: var(--primary); border-color: var(--primary); color: #fff; font-weight: 700; }
+.field-lbl { font-size: 13.5px; color: var(--muted); font-weight: 600; margin: 14px 0 8px; }
+
+/* ---- 题目列表 ---- */
+.q-item {
+  display: flex; gap: 10px; align-items: flex-start; padding: 11px 4px;
+  border-bottom: 1px solid var(--line); cursor: pointer;
+}
+.q-item:last-child { border-bottom: none; }
+.q-item .q-main { flex: 1; min-width: 0; }
+.q-item .q-stem { font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.q-item .q-answer { font-size: 12.5px; color: var(--ok); margin-top: 2px; font-weight: 600; }
+.q-item .q-answer .noans { color: var(--muted); font-weight: 400; }
+.q-actions { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+
+/* ---- 刷题页 ---- */
+#quiz-top { display: flex; align-items: center; gap: 10px; padding: 4px 0 10px; }
+#quiz-top .progress-outer { flex: 1; margin: 0; }
+#quiz-top .qc { font-size: 13px; color: var(--muted); white-space: nowrap; font-weight: 600; }
+.icon-btn {
+  border: none; background: #fff; border-radius: 10px; width: 38px; height: 38px;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+  box-shadow: var(--shadow); color: var(--text); font-size: 17px;
+}
+.quiz-stem { font-size: 16.5px; font-weight: 600; line-height: 1.65; margin: 4px 0 14px; white-space: pre-wrap; word-break: break-word; }
+.quiz-chapter { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.opt-btn {
+  display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left;
+  border: 1.5px solid var(--line); background: #fff; border-radius: 12px;
+  padding: 12px 14px; margin-bottom: 10px; font-size: 15px; cursor: pointer;
+  color: var(--text); transition: all .12s ease;
+}
+.opt-btn .opt-lbl {
+  flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%;
+  background: #f2f3f5; color: var(--muted); font-weight: 700; font-size: 13px;
+  display: inline-flex; align-items: center; justify-content: center; margin-top: 1px;
+}
+.opt-btn.sel { border-color: var(--primary); background: var(--primary-soft); }
+.opt-btn.sel .opt-lbl { background: var(--primary); color: #fff; }
+.opt-btn.correct { border-color: var(--ok); background: var(--ok-soft); }
+.opt-btn.correct .opt-lbl { background: var(--ok); color: #fff; }
+.opt-btn.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.opt-btn.wrong .opt-lbl { background: var(--bad); color: #fff; }
+.opt-btn.dim { opacity: .55; }
+.opt-btn:disabled { cursor: default; }
+
+/* ---- 反馈区 ---- */
+.feedback { border-radius: 12px; padding: 12px 14px; margin-top: 14px; font-size: 14px; }
+.feedback.ok { background: var(--ok-soft); border: 1px solid #bbe7cc; }
+.feedback.bad { background: var(--bad-soft); border: 1px solid #f5c6c6; }
+.feedback .fb-title { font-weight: 800; font-size: 15px; margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+.feedback.ok .fb-title { color: var(--ok); }
+.feedback.bad .fb-title { color: var(--bad); }
+.feedback .fb-ans { font-weight: 600; margin-bottom: 6px; }
+.feedback .fb-detail { color: #444; white-space: pre-wrap; word-break: break-word; }
+.fb-show-btn { background: none; border: none; color: var(--primary); font-weight: 700; font-size: 13.5px; cursor: pointer; padding: 0; }
+
+/* ---- 结果页 ---- */
+.result-hero { text-align: center; padding: 26px 10px 18px; }
+.result-hero .big { font-size: 44px; font-weight: 900; }
+.result-hero .big.ok-c { color: var(--ok); }
+.result-hero .big.mid-c { color: var(--warn); }
+.result-hero .big.bad-c { color: var(--bad); }
+.result-hero .sub { color: var(--muted); margin-top: 4px; }
+
+/* ---- 底部导航 ---- */
+#tabbar {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 100%; max-width: 560px; height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #fff; border-top: 1px solid var(--line);
+  display: flex; z-index: 30;
+  box-shadow: 0 -2px 10px rgba(0,0,0,.05);
+}
+#tabbar .tab {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; color: var(--muted); cursor: pointer; border: none; background: none;
+  font-size: 11px; font-weight: 600; padding: 6px 0 4px;
+}
+#tabbar .tab svg { width: 23px; height: 23px; }
+#tabbar .tab.on { color: var(--primary); }
+
+/* ---- 弹窗 ---- */
+#modal-root .overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 50;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+#modal-root .sheet {
+  background: #fff; width: 100%; max-width: 560px; border-radius: 18px 18px 0 0;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); max-height: 86vh; overflow-y: auto;
+  animation: sheetUp .2s ease;
+}
+@keyframes sheetUp { from { transform: translateY(40px); opacity: 0;} to { transform: none; opacity: 1;} }
+.sheet h2 { margin: 0 0 12px; font-size: 17px; }
+.input, textarea.input {
+  width: 100%; border: 1.5px solid var(--line); border-radius: 12px; padding: 11px 13px;
+  font-size: 15px; font-family: inherit; background: #fafbfc; color: var(--text);
+}
+.input:focus, textarea.input:focus { outline: none; border-color: var(--primary); background: #fff; }
+textarea.input { resize: vertical; min-height: 90px; }
+.sheet .hint { font-size: 12.5px; color: var(--muted); margin: 8px 0 2px; line-height: 1.5; }
+.file-drop {
+  border: 2px dashed #d4d7de; border-radius: 14px; padding: 26px 14px; text-align: center;
+  color: var(--muted); cursor: pointer; background: #fafbfc;
+}
+.file-drop:active { background: #f2f3f5; }
+.file-drop .big-ic { font-size: 30px; display: block; margin-bottom: 6px; }
+
+/* ---- 搜索框 ---- */
+.search-wrap { position: relative; margin-bottom: 12px; }
+.search-wrap input { width: 100%; border: 1.5px solid var(--line); border-radius: 12px; padding: 10px 12px 10px 38px; font-size: 14.5px; background: #fff; }
+.search-wrap input:focus { outline: none; border-color: var(--primary); }
+.search-wrap .search-ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+
+/* ---- 其他 ---- */
+.list-plain .li {
+  display: flex; align-items: center; gap: 10px; padding: 13px 2px;
+  border-bottom: 1px solid var(--line); cursor: pointer;
+}
+.list-plain .li:last-child { border-bottom: none; }
+.li .li-main { flex: 1; min-width: 0; }
+.li .li-title { font-size: 14.5px; font-weight: 600; }
+.li .li-sub { font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+.chev { color: #c9cdd4; font-size: 18px; }
+.section-title { font-size: 13.5px; color: var(--muted); font-weight: 700; margin: 16px 2px 8px; }
+.empty { text-align: center; color: var(--muted); padding: 40px 16px; font-size: 14px; }
+.empty .e-ic { font-size: 40px; display: block; margin-bottom: 8px; }
+.toast {
+  position: fixed; left: 50%; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 26px);
+  transform: translateX(-50%); background: rgba(31,35,41,.92); color: #fff;
+  padding: 10px 20px; border-radius: 99px; font-size: 14px; z-index: 90;
+  animation: toastIn .2s ease; max-width: 86vw; text-align: center;
+}
+@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(8px);} to { opacity: 1; transform: translateX(-50%);} }
+.back-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.back-row .ttl { font-size: 17px; font-weight: 800; flex: 1; }
+.check-line { display: flex; align-items: center; gap: 8px; padding: 7px 0; font-size: 14px; }
+.check-line input { width: 17px; height: 17px; accent-color: var(--primary); }
+.danger-zone { border: 1px dashed #f5c6c6; border-radius: 12px; padding: 12px; margin-top: 16px; }
+.q-full .opt-line { display: flex; gap: 8px; padding: 6px 0; font-size: 14.5px; }
+.q-full .opt-line .opt-lbl { flex-shrink: 0; width: 22px; height: 22px; border-radius: 6px; background: #f2f3f5; font-weight: 700; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; margin-top: 2px; }
+.ans-box { background: var(--ok-soft); border-radius: 10px; padding: 10px 12px; margin: 8px 0; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+.ana-box { background: #f8f9fb; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; color: #444; white-space: pre-wrap; word-break: break-word; }
+.del-btn { background: none; border: none; color: #c9cdd4; font-size: 20px; cursor: pointer; padding: 4px 8px; }
+.del-btn:active { color: var(--bad); }
+.fav-btn { background: none; border: none; font-size: 22px; cursor: pointer; padding: 2px 4px; }
+@media (min-width: 561px) {
+  body { background: #e8eaee; }
+  #app { box-shadow: 0 0 24px rgba(0,0,0,.08); }
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div style="flex:1;min-width:0">
+      <div class="app-title">刷题助手</div>
+      <div class="app-sub">多科目刷题 · 错题本 · 题库管理</div>
+    </div>
+    <button onclick="App.openImport()">📥 导入</button>
+  </header>
+  <main id="view"></main>
+  <nav id="tabbar">
+    <button class="tab on" data-tab="home">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      题库
+    </button>
+    <button class="tab" data-tab="quiz">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      刷题
+    </button>
+    <button class="tab" data-tab="wrong">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+      错题本
+    </button>
+    <button class="tab" data-tab="mine">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      我的
+    </button>
+  </nav>
+</div>
+<div id="modal-root"></div>
+<script>
+/* ============================================================
+ * core.js — 题目识别与文件解析核心（无 DOM 依赖，可在浏览器与 Node 中运行）
+ * 功能：
+ *   1. parseQuizText(text)        文本/试卷 → 结构化题目
+ *   2. extractDocxText(bytes)     .docx → 纯文本
+ *   3. extractPdfText(bytes)      .pdf  → 纯文本
+ * ============================================================ */
+(function (global) {
+  'use strict';
+
+  /* ---------------- 通用工具 ---------------- */
+  function cleanStr(s) { return (s || '').replace(/\s+/g, ' ').trim(); }
+  function normLabel(ch) {
+    return (ch >= '\uFF21' && ch <= '\uFF28') ? String.fromCharCode(ch.charCodeAt(0) - 0xFEE0) : ch;
+  }
+  function normStem(s) { return (s || '').replace(/\s+/g, ''); }
+  function uid() {
+    return 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  }
+
+  /* ---------------- 题目文本解析 ---------------- */
+  var SEC_NAMES = {
+    '单选题': 'single', '单项选择题': 'single', '选择题': 'single',
+    '多选题': 'multi', '多项选择题': 'multi',
+    '判断题': 'judge', '判断': 'judge',
+    '简答题': 'short', '简述题': 'short', '名词解释': 'short',
+    '材料分析题': 'material', '案例分析题': 'material',
+    '论述题': 'essay', '辨析题': 'essay'
+  };
+  var Q_START = /^(\d{1,3})[．.、:：]\s*(.*)$/;
+  var Q_PAREN = /^[（(](\d{1,3})[）)]\s*(.*)$/;
+  var OPT_START = /^([A-HＡ-Ｈ])[．.、:：）)]\s*(.*)$/;
+  var ANS_MARK = /^(参考答案|参考要点|答题要点|解答要点|答案|【答案】|答[:：])\s*[:：]?\s*(.*)$/;
+  var ANA_MARK = /^(简要解析|解析|答案解析|【解析】)\s*[:：]?\s*(.*)$/;
+  var SEC_RE = /^[一二三四五六七八九十]+、([\u4e00-\u9fff]{2,12}题)$/;
+  var CHAP_RE = /^(导论|结束语|第[一二三四五六七八九十百\d]+章)\s*(.*)$/;
+
+  function splitOptionText(s) {
+    var parts = s.split(/(?=[A-HＡ-Ｈ][．.、:：）)]\s*\S)/);
+    var result = [];
+    for (var i = 0; i < parts.length; i++) {
+      var p = parts[i].trim();
+      if (!p) continue;
+      var m = OPT_START.exec(p);
+      if (m) result.push({ label: normLabel(m[1]), text: cleanStr(m[2]) });
+      else if (result.length) result[result.length - 1].text = cleanStr(result[result.length - 1].text + ' ' + p);
+      else result.push({ label: '', text: cleanStr(p) });
+    }
+    return result;
+  }
+
+  function inlineAnswer(s) {
+    var m = /[（(]\s*([A-H]{1,4}|[√×✓✗])\s*[）)]/.exec(s);
+    if (!m) return { answer: null, stem: s };
+    var ans = m[1];
+    var stem = (s.slice(0, m.index) + ' ' + s.slice(m.index + m[0].length));
+    return { answer: ans, stem: stem };
+  }
+
+  function stripEmptyParens(s) {
+    return s.replace(/[（(]\s*[）)]\s*$/, '').trim();
+  }
+
+  function answerFromText(t, secType) {
+    t = (t || '').trim().replace(/[。；;.]+$/, '');
+    if (!t) return null;
+    if (secType === 'judge') {
+      var mj = /^\s*(正确|错误|对|错|√|×|✓|✗)\s*$/.exec(t);
+      if (mj) {
+        var a = mj[1];
+        if (a === '正确' || a === '对' || a === '√' || a === '✓') return '√';
+        return '×';
+      }
+    }
+    var ml = /^\s*([A-H](?:\s*[A-H]){0,7})\s*$/.exec(t);
+    if (ml) {
+      var letters = ml[1].replace(/\s+/g, '');
+      if (secType === 'multi') return letters.split('').sort().join('');
+      return letters.charAt(0);
+    }
+    var mp = /[（(]\s*([A-H]{1,4}|[√×✓✗])\s*[）)]/.exec(t);
+    if (mp) {
+      var p = mp[1];
+      if (p === '✓') return '√';
+      if (p === '✗') return '×';
+      return p;
+    }
+    return null;
+  }
+
+  function parseQuestion(lines, secType, chapter) {
+    var q = {
+      type: secType || null,
+      stem: '',
+      options: [],
+      answer: null,
+      answerText: '',
+      analysis: '',
+      chapter: chapter || ''
+    };
+    var first = (lines[0] || '').trim();
+    var m = Q_START.exec(first) || Q_PAREN.exec(first);
+    var stemText = m ? m[2] : first;
+    var ia = inlineAnswer(stemText);
+    stemText = stripEmptyParens(ia.stem);
+    q.stem = cleanStr(stemText);
+
+    var analysisLines = [], answerLines = [];
+    var inAnalysis = false, inAnswer = false;
+    for (var i = 1; i < lines.length; i++) {
+      var s = (lines[i] || '').trim();
+      if (!s) continue;
+      var ma = ANS_MARK.exec(s);
+      if (ma && !/^\d{1,3}[．.、:：]/.test(s)) {
+        inAnswer = true; inAnalysis = false;
+        answerLines.push(ma[2]);
+        continue;
+      }
+      var mn = ANA_MARK.exec(s);
+      if (mn) {
+        inAnalysis = true; inAnswer = false;
+        analysisLines.push(mn[2]);
+        continue;
+      }
+      var mo = OPT_START.exec(s);
+      if (mo && !inAnalysis && !inAnswer) {
+        var opts = splitOptionText(s);
+        for (var k = 0; k < opts.length; k++) {
+          if (opts[k].label) q.options.push(opts[k]);
+          else q.stem = cleanStr(q.stem + ' ' + opts[k].text);
+        }
+        continue;
+      }
+      if (inAnswer) answerLines.push(s);
+      else if (inAnalysis) analysisLines.push(s);
+      else q.stem = cleanStr(q.stem + ' ' + s);
+    }
+
+    var ansText = cleanStr(answerLines.filter(function (x) { return x.trim(); }).join(' '));
+    if (ansText) {
+      q.answerText = ansText;
+      q.answer = answerFromText(ansText, q.type);
+    }
+    if (q.answer === null) q.answer = ia.answer ? answerFromText(ia.answer, q.type) : null;
+    if (q.answer === '✓') q.answer = '√';
+    if (q.answer === '✗') q.answer = '×';
+    q.analysis = cleanStr(analysisLines.filter(function (x) { return x.trim(); }).join(' '));
+    q.stem = stripEmptyParens(q.stem);
+
+    // 最后兜底：题干里还有内嵌答案
+    if (q.answer === null) {
+      var ia2 = inlineAnswer(q.stem);
+      if (ia2.answer) {
+        q.answer = answerFromText(ia2.answer, q.type);
+        q.stem = cleanStr(ia2.stem);
+      }
+    }
+    // 选项内联于首行时拆开
+    if (!q.options.length && q.stem) {
+      var parts = q.stem.split(/(?=[A-HＡ-Ｈ][．.、:：）)]\s*\S)/);
+      if (parts.length >= 3) {
+        var firstPart = parts.shift();
+        var inlineOpts = [];
+        for (var j = 0; j < parts.length; j++) {
+          var pm = OPT_START.exec(parts[j].trim());
+          if (pm) inlineOpts.push({ label: normLabel(pm[1]), text: cleanStr(pm[2]) });
+        }
+        if (inlineOpts.length >= 2) {
+          q.stem = cleanStr(firstPart);
+          q.options = inlineOpts;
+        }
+      }
+    }
+    // 类型自动推断（无小节标题时）
+    if (!q.type) q.type = detectType(q);
+    return q;
+  }
+
+  function detectType(q) {
+    if (q.options && q.options.length >= 2) {
+      if (q.answer && /^[A-H]{2,}$/.test(q.answer)) return 'multi';
+      return 'single';
+    }
+    if (q.answer === '√' || q.answer === '×') return 'judge';
+    if (q.answerText) return 'short';
+    return q.options && q.options.length ? 'single' : 'short';
+  }
+
+  /**
+   * 把文本解析为题目列表。
+   * @param {string} text
+   * @returns {{questions:Array, chapters:Array}}
+   */
+  function parseQuizText(text) {
+    if (!text) return { questions: [], chapters: [] };
+    // 清理
+    text = text.replace(/HYPERLINK\s+"[^"]*"\s*/g, '');
+    text = text.replace(/PAGE\s*\\\*\s*MERGEFORMAT\s*\d*/gi, ' ');
+    text = text.replace(/\uFEFF/g, '');
+    text = text.replace(/\u00a0/g, ' ').replace(/\u3000/g, ' ');
+    var lines = text.split(/\r\n|\r|\n/);
+    for (var i = 0; i < lines.length; i++) lines[i] = lines[i].replace(/\s+$/g, '');
+
+    // 章节切分
+    var chapters = [];
+    var curChap = null, chapStartIdx = 0;
+    var i2 = 0;
+    while (i2 < lines.length) {
+      var s = lines[i2].trim();
+      var cm = CHAP_RE.exec(s);
+      if (cm && !/^\d{1,3}[．.、:：]/.test(s) && s.length <= 50) {
+        if (curChap !== null) chapters.push({ title: curChap, start: chapStartIdx, end: i2 });
+        var title = s;
+        if (i2 + 1 < lines.length && lines[i2 + 1].trim() === '学习自测题与解析') {
+          title = s + ' 学习自测题与解析';
+          i2++;
+        }
+        curChap = title;
+        chapStartIdx = i2 + 1;
+      }
+      i2++;
+    }
+    if (curChap !== null) chapters.push({ title: curChap, start: chapStartIdx, end: lines.length });
+
+    var questions = [];
+    if (!chapters.length) chapters = [{ title: '', start: 0, end: lines.length }];
+
+    for (var c = 0; c < chapters.length; c++) {
+      var ch = chapters[c];
+      var segLines = lines.slice(ch.start, ch.end);
+      // 小节切分
+      var sections = [];
+      var curSec = null, secBuf = [];
+      for (var si = 0; si < segLines.length; si++) {
+        var ss = segLines[si].trim();
+        var sm = SEC_RE.exec(ss);
+        if (sm && SEC_NAMES[sm[1]]) {
+          if (secBuf.length) sections.push({ type: curSec, lines: secBuf });
+          curSec = SEC_NAMES[sm[1]];
+          secBuf = [];
+        } else {
+          secBuf.push(segLines[si]);
+        }
+      }
+      if (secBuf.length) sections.push({ type: curSec, lines: secBuf });
+      if (!sections.length) sections = [{ type: null, lines: segLines }];
+
+      for (var sc = 0; sc < sections.length; sc++) {
+        var section = sections[sc];
+        var secLines = section.lines;
+        var blocks = [];
+        var cur = [];
+        // 若整节没有数字题号，退而用（1）式题号切分
+        var hasNumQ = secLines.some(function (l) { return Q_START.test(l.trim()); });
+        var qStartRe = hasNumQ ? Q_START : Q_PAREN;
+        for (var li = 0; li < secLines.length; li++) {
+          var s2 = secLines[li].trim();
+          var mq = qStartRe.exec(s2);
+          if (mq) {
+            if (section.type === 'material') {
+              var isNewItem = /材料分析题|案例分析题/.test(s2);
+              if (cur.length && isNewItem) { blocks.push(cur); cur = [secLines[li]]; }
+              else cur.push(secLines[li]);
+            } else {
+              if (cur.length) blocks.push(cur);
+              cur = [secLines[li]];
+            }
+          } else {
+            if (s2 || cur.length) cur.push(secLines[li]);
+          }
+        }
+        if (cur.length && cur.some(function (x) { return x.trim(); })) blocks.push(cur);
+        for (var bi = 0; bi < blocks.length; bi++) {
+          questions.push(parseQuestion(blocks[bi], section.type, ch.title));
+        }
+      }
+    }
+
+    // 去重（同一章节同类型同题干）
+    var seen = {};
+    var final = [];
+    for (var f = 0; f < questions.length; f++) {
+      var q = questions[f];
+      var key = q.chapter + '|' + q.type + '|' + normStem(q.stem);
+      if (key.length < 8) { continue; }
+      if (seen[key] !== undefined) {
+        var prev = final[seen[key]];
+        if ((q.answer && !prev.answer) ||
+            ((q.type === 'short' || q.type === 'essay' || q.type === 'material') &&
+             q.answerText.length > prev.answerText.length)) {
+          final[seen[key]] = q;
+        }
+        continue;
+      }
+      seen[key] = final.length;
+      final.push(q);
+    }
+    for (var g = 0; g < final.length; g++) final[g]._idx = g;
+    return { questions: final, chapters: chapters.map(function (x) { return x.title; }) };
+  }
+
+  /* ---------------- 字节/流工具 ---------------- */
+  function hasDS() {
+    return typeof global.DecompressionStream === 'function';
+  }
+  async function inflate(bytes, format) {
+    var ds = new global.DecompressionStream(format);
+    var stream = new global.Blob([bytes]).stream().pipeThrough(ds);
+    var buf = await new global.Response(stream).arrayBuffer();
+    return new Uint8Array(buf);
+  }
+  function utf8Decode(bytes) {
+    if (typeof global.TextDecoder === 'function') return new global.TextDecoder('utf-8').decode(bytes);
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) {
+      var b = bytes[i];
+      if (b < 0x80) s += String.fromCharCode(b);
+      else if ((b & 0xE0) === 0xC0) s += String.fromCharCode(((b & 0x1F) << 6) | (bytes[++i] & 0x3F));
+      else if ((b & 0xF0) === 0xE0) s += String.fromCharCode(((b & 0x0F) << 12) | ((bytes[++i] & 0x3F) << 6) | (bytes[++i] & 0x3F));
+      else { var cp = ((b & 0x07) << 18) | ((bytes[++i] & 0x3F) << 12) | ((bytes[++i] & 0x3F) << 6) | (bytes[++i] & 0x3F); cp -= 0x10000; s += String.fromCharCode(0xD800 + (cp >> 10), 0xDC00 + (cp & 0x3FF)); }
+    }
+    return s;
+  }
+  function latin1(bytes) {
+    var s = '';
+    var chunk = 8192;
+    for (var i = 0; i < bytes.length; i += chunk) {
+      var end = Math.min(bytes.length, i + chunk);
+      s += String.fromCharCode.apply(null, Array.prototype.slice.call(bytes, i, end));
+    }
+    return s;
+  }
+
+  /* ---------------- DOCX 提取 ---------------- */
+  var DECODE_XML_ENTITIES = function (s) {
+    return s
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"')
+      .replace(/&apos;/g, "'").replace(/&amp;/g, '&')
+      .replace(/&#x([0-9a-fA-F]+);/g, function (_, h) { return String.fromCodePoint(parseInt(h, 16)); })
+      .replace(/&#(\d+);/g, function (_, d) { return String.fromCodePoint(parseInt(d, 10)); });
+  };
+
+  function docxXmlToText(xml) {
+    var out = [];
+    var paras = xml.split(/<w:p[\s>]/).slice(1);
+    for (var i = 0; i < paras.length; i++) {
+      var p = paras[i];
+      var endIdx = p.indexOf('</w:p>');
+      if (endIdx >= 0) p = p.slice(0, endIdx);
+      if (/^\s*\/?>/.test(p)) continue; // 空段落标记 <w:p/>
+      var buf = '';
+      var tRe = /<w:t\b[^>]*>([\s\S]*?)<\/w:t>/g;
+      var tm;
+      while ((tm = tRe.exec(p)) !== null) buf += DECODE_XML_ENTITIES(tm[1]);
+      buf = buf.replace(/<w:tab\b[^>]*\/>/g, '\t').replace(/<w:br\b[^>]*\/>/g, '\n').replace(/<w:cr\b[^>]*\/>/g, '\n');
+      out.push(buf);
+    }
+    return out.join('\n');
+  }
+
+  function findEOCD(u8) {
+    var maxBack = Math.min(u8.length, 22 + 65536);
+    for (var i = u8.length - 22; i >= u8.length - maxBack && i >= 0; i--) {
+      if (u8[i] === 0x50 && u8[i + 1] === 0x4B && u8[i + 2] === 0x05 && u8[i + 3] === 0x06) return i;
+    }
+    return -1;
+  }
+
+  /**
+   * 从 docx（zip）字节中提取正文文本。
+   * @param {Uint8Array} bytes
+   * @returns {Promise<string>}
+   */
+  async function extractDocxText(bytes) {
+    if (!hasDS()) throw new Error('当前浏览器不支持文件解压（DecompressionStream），请更新浏览器或改用粘贴文本导入。');
+    var eocd = findEOCD(bytes);
+    if (eocd < 0) throw new Error('不是有效的 docx 文件（未找到 zip 结构）。');
+    var dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    var total = dv.getUint16(eocd + 10, true);
+    var cdOffset = dv.getUint32(eocd + 16, true);
+    var parts = {};
+    var p = cdOffset;
+    for (var i = 0; i < total && p + 46 <= bytes.length; i++) {
+      if (bytes[p] !== 0x50 || bytes[p + 1] !== 0x4B || bytes[p + 2] !== 0x01 || bytes[p + 3] !== 0x02) break;
+      var method = dv.getUint16(p + 10, true);
+      var compSize = dv.getUint32(p + 20, true);
+      var nameLen = dv.getUint16(p + 28, true);
+      var extraLen = dv.getUint16(p + 30, true);
+      var commentLen = dv.getUint16(p + 32, true);
+      var localOff = dv.getUint32(p + 42, true);
+      var name = utf8Decode(bytes.subarray(p + 46, p + 46 + nameLen)).toLowerCase();
+      parts[name] = { method: method, compSize: compSize, localOff: localOff };
+      p += 46 + nameLen + extraLen + commentLen;
+    }
+    var names = Object.keys(parts);
+    var docNames = names.filter(function (n) {
+      return /^(word\/document\.xml|word\/(header|footer)\d*\.xml|word\/footnotes\.xml)$/.test(n);
+    }).sort(function (a, b) {
+      var rank = function (n) { if (n === 'word/document.xml') return 0; if (/header|footer/.test(n)) return 2; return 1; };
+      return rank(a) - rank(b);
+    });
+    if (!docNames.length) {
+      var cand = names.filter(function (n) { return /\.xml$/.test(n) && n.indexOf('word') >= 0; });
+      if (cand.length) docNames = [cand[0]];
+    }
+    if (!docNames.length) throw new Error('docx 中未找到文档正文（word/document.xml）。');
+    var outText = [];
+    for (var d = 0; d < docNames.length; d++) {
+      var entry = parts[docNames[d]];
+      if (entry.localOff + 30 > bytes.length) continue;
+      var lnLen = dv.getUint16(entry.localOff + 26, true);
+      var lxLen = dv.getUint16(entry.localOff + 28, true);
+      var dataStart = entry.localOff + 30 + lnLen + lxLen;
+      var data = bytes.subarray(dataStart, dataStart + entry.compSize);
+      var xml;
+      try {
+        xml = entry.method === 8 ? utf8Decode(await inflate(data, 'deflate-raw')) : utf8Decode(data);
+      } catch (e) {
+        continue;
+      }
+      if (docNames[d] === 'word/document.xml') {
+        outText.unshift(docxXmlToText(xml));
+      } else {
+        outText.push(docxXmlToText(xml));
+      }
+    }
+    return outText.join('\n').replace(/\n{3,}/g, '\n\n');
+  }
+
+  /* ---------------- PDF 提取 ---------------- */
+  function parseCmap(cmapText) {
+    var cmap = { chars: {}, ranges: [] };
+    var bfRe = /beginbfchar([\s\S]*?)endbfchar/g;
+    var bm;
+    while ((bm = bfRe.exec(cmapText)) !== null) {
+      var pairRe = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/g;
+      var pm;
+      while ((pm = pairRe.exec(bm[1])) !== null) {
+        cmap.chars[pm[1].toUpperCase()] = parseInt(pm[2], 16);
+      }
+    }
+    var brRe = /beginbfrange([\s\S]*?)endbfrange/g;
+    var rm;
+    while ((rm = brRe.exec(cmapText)) !== null) {
+      var lineRe = /<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(?:<([0-9A-Fa-f]+)>|\[([\s\S]*?)\])/g;
+      var lm;
+      while ((lm = lineRe.exec(rm[1])) !== null) {
+        var lo = parseInt(lm[1], 16), hi = parseInt(lm[2], 16);
+        if (lm[3] !== undefined) {
+          var start = parseInt(lm[3], 16);
+          cmap.ranges.push({ lo: lo, hi: hi, base: start, list: null });
+        } else if (lm[4] !== undefined) {
+          var arrRe = /<([0-9A-Fa-f]+)>/g;
+          var am, arr = [];
+          while ((am = arrRe.exec(lm[4])) !== null) arr.push(parseInt(am[1], 16));
+          cmap.ranges.push({ lo: lo, hi: hi, base: null, list: arr });
+        }
+      }
+    }
+    cmap.lookup = function (code) {
+      if (this.chars[code] !== undefined) return this.chars[code];
+      var c = parseInt(code, 16);
+      for (var i = 0; i < this.ranges.length; i++) {
+        var r = this.ranges[i];
+        if (c >= r.lo && c <= r.hi) {
+          if (r.list) return r.list[c - r.lo] !== undefined ? r.list[c - r.lo] : null;
+          return r.base + (c - r.lo);
+        }
+      }
+      return null;
+    };
+    // 判定编码宽度（1 字节或 2 字节）
+    var maxCode = 0;
+    var keys = Object.keys(cmap.chars);
+    for (var i = 0; i < keys.length; i++) maxCode = Math.max(maxCode, parseInt(keys[i], 16));
+    for (var r = 0; r < cmap.ranges.length; r++) maxCode = Math.max(maxCode, cmap.ranges[r].hi);
+    cmap.codeWidth = maxCode <= 0xFF ? 1 : 2;
+    return cmap;
+  }
+
+  function decodeTextBytes(rawBytes, cmap) {
+    if (cmap && cmap.codeWidth === 1) {
+      // 单字节字符编码，通过 ToUnicode 映射
+      var res1 = [];
+      for (var i = 0; i < rawBytes.length; i++) {
+        var b = rawBytes[i];
+        if (b < 128 && !cmap.chars[b.toString(16).toUpperCase().padStart(2, '0')] &&
+            b < 32) { continue; } // 无映射的控制字符丢弃
+        var hex1 = b.toString(16).toUpperCase().padStart(2, '0');
+        var u1 = cmap.lookup(hex1);
+        if (u1 === null || u1 === undefined) {
+          if (b < 128) res1.push(b);
+          continue;
+        }
+        res1.push(u1);
+      }
+      var out1 = [];
+      for (var j = 0; j < res1.length; j++) {
+        var code1 = res1[j];
+        if (code1 >= 0xD800 && code1 <= 0xDBFF && j + 1 < res1.length &&
+            res1[j + 1] >= 0xDC00 && res1[j + 1] <= 0xDFFF) {
+          out1.push(String.fromCodePoint(((code1 - 0xD800) << 10) + (res1[j + 1] - 0xDC00) + 0x10000));
+          j++;
+        } else if (!(code1 >= 0xDC00 && code1 <= 0xDFFF)) {
+          out1.push(String.fromCodePoint(code1));
+        }
+      }
+      return out1.join('');
+    }
+    if (cmap && rawBytes.length >= 2 && rawBytes.length % 2 === 0) {
+      var codes = [];
+      for (var i = 0; i < rawBytes.length; i += 2) {
+        var hi = rawBytes[i], lo = rawBytes[i + 1];
+        if (hi === 0 && lo < 128) { codes.push(lo); continue; }
+        var hex = ((hi << 8) | lo).toString(16).toUpperCase().padStart(4, '0');
+        var u = cmap.lookup(hex);
+        if (u === null || u === undefined) continue;
+        codes.push(u);
+      }
+      var result = [];
+      for (var j = 0; j < codes.length; j++) {
+        var code = codes[j];
+        if (code >= 0xD800 && code <= 0xDBFF && j + 1 < codes.length &&
+            codes[j + 1] >= 0xDC00 && codes[j + 1] <= 0xDFFF) {
+          result.push(String.fromCodePoint(((code - 0xD800) << 10) + (codes[j + 1] - 0xDC00) + 0x10000));
+          j++;
+        } else if (!(code >= 0xDC00 && code <= 0xDFFF)) {
+          result.push(String.fromCodePoint(code));
+        }
+      }
+      return result.join('');
+    }
+    // 单字节 → latin-1
+    var s = '';
+    for (var k = 0; k < rawBytes.length; k++) s += String.fromCharCode(rawBytes[k]);
+    return s;
+  }
+
+  function pdfContentToText(contentStr, fontMap, fallbackCmap) {
+    var s = contentStr;
+    var text = '';
+    var currentFont = null;
+    var lastY = null;
+    var re = /(%[^\n\r]*)|(\/[\w.+#-]*)|(-?\d+(?:\.\d+)?)|(\[|\])|(\((?:\\.|[^()\\])*\))|(<[0-9A-Fa-f\s]*>)|([A-Za-z'"*]+)/g;
+    var tokens = [];
+    var tm;
+    while ((tm = re.exec(s)) !== null) {
+      if (tm[1] !== undefined) continue; // 注释
+      if (tm[2] !== undefined) tokens.push({ t: 'name', v: tm[2].slice(1) });
+      else if (tm[3] !== undefined) tokens.push({ t: 'num', v: parseFloat(tm[3]) });
+      else if (tm[4] !== undefined) tokens.push({ t: 'arr', v: tm[4] });
+      else if (tm[5] !== undefined) tokens.push({ t: 'str', v: tm[5] });
+      else if (tm[6] !== undefined) tokens.push({ t: 'hex', v: tm[6] });
+      else if (tm[7] !== undefined) tokens.push({ t: 'op', v: tm[7] });
+    }
+    function parsePdfString(token) {
+      if (token.t === 'str') {
+        var body = token.v.slice(1, -1);
+        var bytes = [];
+        for (var i = 0; i < body.length; i++) {
+          var ch = body[i];
+          if (ch === '\\') {
+            i++;
+            var e = body[i];
+            if (e === 'n') bytes.push(10);
+            else if (e === 'r') bytes.push(13);
+            else if (e === 't') bytes.push(9);
+            else if (e === 'b') bytes.push(8);
+            else if (e === 'f') bytes.push(12);
+            else if (e === '(' || e === ')' || e === '\\') bytes.push(e.charCodeAt(0));
+            else if (/[0-7]/.test(e)) {
+              var oct = e;
+              for (var oi = 0; oi < 2 && /[0-7]/.test(body[i + 1] || ''); oi++) oct += body[++i];
+              bytes.push(parseInt(oct, 8) & 0xFF);
+            } else if (e === '\n') { /* 续行 */ }
+            else bytes.push(e.charCodeAt(0));
+          } else bytes.push(ch.charCodeAt(0) & 0xFF);
+        }
+        return bytes;
+      }
+      if (token.t === 'hex') {
+        var hex = token.v.slice(1, -1).replace(/\s+/g, '');
+        var out = [];
+        for (var h = 0; h + 1 < hex.length; h += 2) out.push(parseInt(hex.slice(h, h + 2), 16));
+        if (hex.length % 2) out.push(parseInt(hex.slice(-1) + '0', 16));
+        return out;
+      }
+      return [];
+    }
+    function showStr(token) {
+      var bytes = parsePdfString(token);
+      var cmap = (currentFont && fontMap[currentFont]) || fallbackCmap || null;
+      return decodeTextBytes(bytes, cmap);
+    }
+    for (var i = 0; i < tokens.length; i++) {
+      var tk = tokens[i];
+      if (tk.t === 'name') {
+        if (i + 2 < tokens.length && tokens[i + 1].t === 'num' && tokens[i + 2].t === 'op' && tokens[i + 2].v === 'Tf') {
+          currentFont = tk.v;
+          i += 2;
+        }
+      } else if (tk.t === 'str' || tk.t === 'hex') {
+        if (i + 1 < tokens.length && tokens[i + 1].t === 'op') {
+          var op = tokens[i + 1].v;
+          if (op === 'Tj') text += showStr(tk);
+          else if (op === "'" || op === '"') text += '\n' + showStr(tk);
+          i++;
+        }
+      } else if (tk.t === 'arr') {
+        var arrTokens = [];
+        i++;
+        while (i < tokens.length && tokens[i].t !== 'arr') { arrTokens.push(tokens[i]); i++; }
+        if (i + 1 < tokens.length && tokens[i + 1].t === 'op' && tokens[i + 1].v === 'TJ') {
+          for (var a = 0; a < arrTokens.length; a++) {
+            if (arrTokens[a].t === 'str' || arrTokens[a].t === 'hex') text += showStr(arrTokens[a]);
+            else if (arrTokens[a].t === 'num' && arrTokens[a].v < -100) text += ' ';
+          }
+          i++;
+        }
+      } else if (tk.t === 'op') {
+        if (tk.v === 'T*') {
+          text += '\n';
+        } else if (tk.v === 'Td' || tk.v === 'TD') {
+          var y = null;
+          if (i >= 2 && tokens[i - 1].t === 'num' && tokens[i - 2].t === 'num') y = tokens[i - 1].v;
+          if (y !== null) {
+            if (lastY === null || Math.abs(y - lastY) > 1) text += '\n';
+            lastY = y;
+          }
+        } else if (tk.v === 'Tm') {
+          if (i >= 1 && tokens[i - 1].t === 'num') lastY = tokens[i - 1].v;
+        }
+      }
+    }
+    return text;
+  }
+
+  function parseObjectText(t, num, list) {
+    var objIdx = t.indexOf('obj');
+    if (objIdx < 0) return;
+    var seg = t.slice(objIdx + 3);
+    var streamIdx = seg.indexOf('stream');
+    var endObjIdx = seg.indexOf('endobj');
+    var dict = null, streamBytes = null;
+    if (streamIdx >= 0 && (endObjIdx < 0 || streamIdx < endObjIdx)) {
+      dict = seg.slice(0, streamIdx);
+      var afterStream = streamIdx + 6;
+      if (seg.charCodeAt(afterStream) === 13) afterStream++;
+      if (seg.charCodeAt(afterStream) === 10) afterStream++;
+      var endStream = seg.indexOf('endstream', afterStream);
+      if (endStream >= 0) {
+        var innerStr = seg.slice(afterStream, endStream).replace(/[\r\n]+$/, '');
+        var b = new Uint8Array(innerStr.length);
+        for (var i = 0; i < innerStr.length; i++) b[i] = innerStr.charCodeAt(i) & 0xFF;
+        streamBytes = b;
+      }
+    } else if (endObjIdx >= 0) {
+      dict = seg.slice(0, endObjIdx);
+    }
+    if (dict && dict.indexOf('<<') >= 0) list.push({ num: num, dict: dict, stream: streamBytes });
+  }
+
+  function parseObjStm(str) {
+    var list = [];
+    var m = /^(\d+)\s+/.exec(str);
+    if (!m) return list;
+    var n = parseInt(m[1], 10);
+    var idx = m[0].length;
+    var pairs = [];
+    for (var i = 0; i < n; i++) {
+      var pm = /(\d+)\s+(\d+)\s+/.exec(str.slice(idx));
+      if (!pm) break;
+      pairs.push({ num: parseInt(pm[1], 10), off: parseInt(pm[2], 10) });
+      idx += pm[0].length;
+    }
+    for (var k = 0; k < pairs.length; k++) {
+      var from = pairs[k].off;
+      var to = (k + 1 < pairs.length) ? pairs[k + 1].off : str.length;
+      parseObjectText(str.slice(from, to), pairs[k].num, list);
+    }
+    return list;
+  }
+
+  /**
+   * 从 PDF 字节提取文本（尽力而为）。
+   * @param {Uint8Array} bytes
+   * @returns {Promise<string>}
+   */
+  async function extractPdfText(bytes) {
+    if (!hasDS()) throw new Error('当前浏览器不支持文件解压（DecompressionStream），请更新浏览器或改用粘贴文本导入。');
+    var s = latin1(bytes);
+    if (s.slice(0, 5) !== '%PDF-') throw new Error('不是有效的 PDF 文件。');
+    if (/\/Encrypt\s+\d+\s+\d+\s+R/.test(s)) throw new Error('PDF 已加密，无法提取文字。');
+
+    // Phase 1：收集顶层对象
+    var objects = {}; // num → {dict, stream: Uint8Array|null}
+    var matches = [];
+    var objRe = /(\d+)\s+(\d+)\s+obj\b/g;
+    var m;
+    while ((m = objRe.exec(s)) !== null) matches.push({ num: parseInt(m[1], 10), start: m.index + m[0].length });
+    if (!matches.length) throw new Error('PDF 中未找到对象。');
+    for (var i = 0; i < matches.length; i++) {
+      var segStart = matches[i].start;
+      var segEnd = (i + 1 < matches.length) ? matches[i + 1].start : s.length;
+      var seg = s.slice(segStart, segEnd);
+      var streamIdx = seg.indexOf('stream');
+      var endObjIdx = seg.indexOf('endobj');
+      var dict = null, stream = null;
+      if (endObjIdx < 0 && streamIdx < 0) continue;
+      if (streamIdx >= 0 && (endObjIdx < 0 || streamIdx < endObjIdx)) {
+        dict = seg.slice(0, streamIdx);
+        var afterStream = streamIdx + 6;
+        if (seg.charCodeAt(afterStream) === 13) afterStream++;
+        if (seg.charCodeAt(afterStream) === 10) afterStream++;
+        var endStream = seg.indexOf('endstream', afterStream);
+        if (endStream >= 0) {
+          var dataEnd = endStream;
+          while (dataEnd > afterStream && (bytes[segStart + dataEnd - 1] === 10 || bytes[segStart + dataEnd - 1] === 13 || bytes[segStart + dataEnd - 1] === 32)) dataEnd--;
+          stream = bytes.subarray(segStart + afterStream, segStart + dataEnd);
+        }
+      } else if (endObjIdx >= 0) {
+        dict = seg.slice(0, endObjIdx);
+      }
+      if (dict === null || dict.indexOf('<<') < 0) continue;
+      objects[matches[i].num] = { dict: dict, stream: stream };
+    }
+
+    // Phase 2：解压与分类
+    var cmaps = {};        // objNum → cmap
+    var streams = {};      // objNum → {kind:'content', dataStr}
+    var contentNums = [];
+    var processed = {};
+    var queue = [];
+    for (var num2 in objects) {
+      if (objects[num2].stream && !processed[num2]) queue.push(num2);
+    }
+    var guard = 0;
+    while (queue.length && guard < 5000) {
+      guard++;
+      var num = queue.shift();
+      if (processed[num]) continue;
+      processed[num] = true;
+      var o = objects[num];
+      var dict = o.dict;
+      var inflated = null;
+      if (/\/FlateDecode/.test(dict)) {
+        try { inflated = latin1(await inflate(o.stream, 'deflate')); }
+        catch (e) { continue; }
+      } else if (/\/DCTDecode|JPXDecode|LZWDecode|ASCII85|ASCIIHexDecode/.test(dict)) {
+        continue;
+      } else {
+        inflated = latin1(o.stream);
+      }
+      if (/\/Type\s*\/ObjStm/.test(dict)) {
+        var inner = parseObjStm(inflated);
+        for (var k = 0; k < inner.length; k++) {
+          var io = inner[k];
+          objects[io.num] = io;
+          if (io.stream && !processed[io.num]) queue.push(io.num);
+        }
+        continue;
+      }
+      if (/\/Type\s*\/XRef/.test(dict)) continue;
+      if (/\/Type\s*\/Metadata/.test(dict)) continue;
+      if (/beginbfchar|beginbfrange/.test(inflated)) {
+        cmaps[num] = parseCmap(inflated);
+        continue;
+      }
+      if (/\bBT\b/.test(inflated) && /Tj|TJ/.test(inflated)) {
+        streams[num] = { kind: 'content', dataStr: inflated };
+        contentNums.push(parseInt(num, 10));
+      }
+    }
+
+    // Phase 3：字体映射
+    var fontToCmapObj = {}; // fontObjNum → cmapObjNum
+    var resourceFonts = {}; // name → fontObjNum
+    function addPairs(dictText) {
+      var pr = /\/([\w.+#-]+)\s+(\d+)\s+\d+\s+R/g;
+      var pm;
+      while ((pm = pr.exec(dictText)) !== null) resourceFonts[pm[1]] = parseInt(pm[2], 10);
+    }
+    for (var num3 in objects) {
+      var d3 = objects[num3].dict;
+      var tu = /\/ToUnicode\s+(\d+)\s+\d+\s+R/.exec(d3);
+      if (tu) fontToCmapObj[num3] = parseInt(tu[1], 10);
+      var fm = /\/Font\s*<<([\s\S]*?)>>/.exec(d3);
+      if (fm) addPairs(fm[1]);
+      var fr = /\/Font\s+(\d+)\s+\d+\s+R/g;
+      var frm;
+      while ((frm = fr.exec(d3)) !== null) {
+        var fobj = objects[frm[1]];
+        if (fobj) addPairs(fobj.dict);
+      }
+    }
+    var fontMap = {};
+    for (var fn in resourceFonts) {
+      var fobjNum = resourceFonts[fn];
+      var cmapObjNum = fontToCmapObj[fobjNum];
+      if (cmapObjNum !== undefined && cmaps[cmapObjNum]) fontMap[fn] = cmaps[cmapObjNum];
+    }
+    var cmapList = Object.keys(cmaps).map(function (k) { return cmaps[k]; });
+    var fallbackCmap = cmapList.length === 1 ? cmapList[0] : null;
+
+    // Phase 4：页面顺序
+    var pages = [];
+    for (var num4 in objects) {
+      if (/\/Type\s*\/Page\b/.test(objects[num4].dict)) pages.push(parseInt(num4, 10));
+    }
+    pages.sort(function (a, b) { return a - b; });
+    var pageOrder = [];
+    for (var pi = 0; pi < pages.length; pi++) {
+      var pd = objects[pages[pi]].dict;
+      var cm = /\/Contents\s+(\d+)\s+\d+\s+R/g;
+      var cmm;
+      while ((cmm = cm.exec(pd)) !== null) pageOrder.push(parseInt(cmm[1], 10));
+    }
+    var ordered = [];
+    for (var oi = 0; oi < pageOrder.length; oi++) {
+      if (contentNums.indexOf(pageOrder[oi]) >= 0 && ordered.indexOf(pageOrder[oi]) < 0) ordered.push(pageOrder[oi]);
+    }
+    if (!ordered.length) {
+      contentNums.sort(function (a, b) { return a - b; });
+      ordered = contentNums.slice();
+    } else {
+      for (var c2 = 0; c2 < contentNums.length; c2++) {
+        if (ordered.indexOf(contentNums[c2]) < 0) ordered.push(contentNums[c2]);
+      }
+    }
+
+    // Phase 5：拼装文本
+    var outText = [];
+    for (var t2 = 0; t2 < ordered.length; t2++) {
+      var st = streams[ordered[t2]];
+      if (st) outText.push(pdfContentToText(st.dataStr, fontMap, fallbackCmap));
+    }
+    return outText.join('\n').replace(/\n{3,}/g, '\n\n');
+  }
+
+  /* ---------------- 导出 ---------------- */
+  var core = {
+    parseQuizText: parseQuizText,
+    extractDocxText: extractDocxText,
+    extractPdfText: extractPdfText,
+    hasDecompressionStream: hasDS,
+    detectType: detectType,
+    cleanStr: cleanStr,
+    normStem: normStem,
+    uid: uid
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = core;
+  else global.QuizCore = core;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* ============ 刷题助手 应用逻辑 ============ */
+(function () {
+  'use strict';
+  var STORE_KEY = 'mzt_quiz_v1';
+  var TYPE_NAMES = { single: '单选题', multi: '多选题', judge: '判断题', short: '简答题', material: '材料分析题', essay: '论述题' };
+  var TYPE_BADGE = { single: 'tb-single', multi: 'tb-multi', judge: 'tb-judge', short: 'tb-short', material: 'tb-material', essay: 'tb-essay' };
+
+  // 内置题库（章节）与题目来自 DATA_JS 注入
+  var BUILTIN_BANKS = [];
+  var BUILTIN_QUESTIONS = [];
+  BUILTIN_QUESTIONS = [{"type":"single","stem":"贯穿于《毛泽东思想和中国特色社会主义理论体系概论》（2023年版）教材的主线是","options":[{"label":"A","text":"马克思列宁主义"},{"label":"B","text":"马克思主义中国化"},{"label":"C","text":"马克思主义"},{"label":"D","text":"马克思主义中国化时代化"}],"answer":"D","answerText":"","analysis":"见2023年版教材13页：本教程以马克思主义中国化时代化为主线……","chapter":"导论 学习自测题与解析"},{"type":"single","stem":"毛泽东思想创立于","options":[{"label":"A","text":"新民主主义革命时期"},{"label":"B","text":"社会主义革命和建设时期"},{"label":"C","text":"改革开放和社会主义现代化建设新时期"},{"label":"D","text":"中国特色社会主义新时代"}],"answer":"A","answerText":"","analysis":"见2023年版教材第7页：“在新民主主义革命时期，……创立了毛泽东思想”。","chapter":"导论 学习自测题与解析"},{"type":"single","stem":"毛泽东“马克思主义中国化”这一命题正式提出是在","options":[{"label":"A","text":"党的一大"},{"label":"B","text":"遵义会议"},{"label":"C","text":"党的六届六中全会"},{"label":"D","text":"党的七大"}],"answer":"C","answerText":"","analysis":"1938年10月，毛泽东在中国共产党第六届中央委员会第六次全体会议的政治报告《论新阶段》中指出：离开中国特点来谈马克思主义，只是抽象的空洞的马克思主义。因此，马克思主义的中国化，使之在每一表现中带着必须有的中国的特性，即是说，按照中国的特点去应用它，成为全党亟待解决的问题。”标志着“马克思主义中国化”这一命题正式提出。","chapter":"导论 学习自测题与解析"},{"type":"single","stem":"中国特色社会主义理论体系","options":[{"label":"A","text":"是马克思主义中国化时代化的第二次历史性飞跃"},{"label":"B","text":"是马克思主义中国化时代化新的飞跃"},{"label":"C","text":"形成于社会主义革命和建设时期"},{"label":"D","text":"包括毛泽东思想"}],"answer":"B","answerText":"","analysis":"中国特色社会主义理论体系是马克思主义中国化时代化新的飞跃，A错，B对。形成于改革开放和社会主义现代化建设新时期，不包括毛泽东思想。","chapter":"导论 学习自测题与解析"},{"type":"multi","stem":"推进马克思主义中国化时代化，是","options":[{"label":"A","text":"是马克思主义理论本身发展的内在要求"},{"label":"B","text":"是解决中国实际问题的客观需要"},{"label":"C","text":"是完善市场经济体制的需要"},{"label":"D","text":"是传承中华优秀传统文化的要求"}],"answer":"AB","answerText":"","analysis":"见2023版教材3-4页。","chapter":"导论 学习自测题与解析"},{"type":"multi","stem":"中国特色社会主义理论体系包括","options":[{"label":"A","text":"毛泽东思想"},{"label":"B","text":"邓小平理论"},{"label":"C","text":"“三个代表”重要思想"},{"label":"D","text":"科学发展观"}],"answer":"BCD","answerText":"","analysis":"除BCD三项外，还包括习近平新时代中国特色社会主义思想。见2023版教材第10页。","chapter":"导论 学习自测题与解析"},{"type":"multi","stem":"坚持和发展马克思主义，必须","options":[{"label":"A","text":"同中国具体实际相结合"},{"label":"B","text":"同中华传统文化相结合"},{"label":"C","text":"同中国封建历史相结合"},{"label":"D","text":"同中华优秀传统文化相结合"}],"answer":"AD","answerText":"","analysis":"见2023版教材第4页。","chapter":"导论 学习自测题与解析"},{"type":"judge","stem":"中国特色社会主义理论体系是马克思主义中国化时代化的第二次历史性飞跃的重大理论成果。","options":[],"answer":"×","answerText":"","analysis":"“概论”2023年版教材：“……形成中国特色社会主义理论体系，实现了马克思主义中国化时代化新的飞跃”，不再用“第二次历史性飞跃”的表述。","chapter":"导论 学习自测题与解析"},{"type":"short","stem":"马克思主义中国化时代化的内涵","options":[],"answer":null,"answerText":"马克思主义中国化时代化，就是立足中国国情和时代特点，坚持把马克思主义基本原理同中国具体实际相结合、同中华优秀传统文化相结合，深入研究和解决中国革命、建设、改革不同历史时期的实际问题，真正搞懂面临的时代课题，不断吸收新的时代内容，科学回答时代提出的重大理论和实践课题，创造新的理论成果。","analysis":"","chapter":"导论 学习自测题与解析"},{"type":"short","stem":"马克思主义中国化时代化的重大理论成果","options":[],"answer":null,"answerText":"马克思主义中国化时代化的重大理论成果包括：毛泽东思想；邓小平理论；“三个代表”重要思想；科学发展观；习近平新时代中国特色社会主义思想。","analysis":"","chapter":"导论 学习自测题与解析"},{"type":"single","stem":"开始形成了以毛泽东同志为核心的党的第一代中央领导集体的会议是","options":[{"label":"A","text":"遵义会议"},{"label":"B","text":"洛川会议"},{"label":"C","text":"六届六中全会"},{"label":"D","text":"中共七大"}],"answer":"A","answerText":"","analysis":"在党的历史上，遵义会议是一次具有伟大转折意义的重要会议。这次会议在红军第五次反“围剿”失败和长征初期严重受挫的历史关头召开事实上确立了毛泽东同志在党中央和红军的领导地位，开始确立以毛泽东同志为主要代表的马克思主义正确路线在党中央的领导地位，开始形成以毛泽东同志为核心的党的第一代中央领导集体，开启了党独立自主解决中国革命实际问题的新阶段，在最危急关头挽救了党、挽救了红军、挽救了中国革命。","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"single","stem":"正式把毛泽东思想写入党章，并确立为党必须长期坚持的指导思想的是在","options":[{"label":"A","text":"遵义会议"},{"label":"B","text":"党的六届六中全会"},{"label":"C","text":"党的七大"},{"label":"D","text":"党的七届二中全会"}],"answer":"C","answerText":"","analysis":"经过六届七中全会的酝酿和讨论，1945年党的七大通过的《中国共产党党章》明确规定，“中国共产党，以马克思列宁主义的理论与中国革命的实践之统一的思想——毛泽东思想，作为自己一切工作的指针”。这标志着把毛泽东思想确立为党必须长期坚持的指导思想。","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"single","stem":"标志着毛泽东思想开始萌芽的是","options":[{"label":"A","text":"新民主主义革命基本思想的提出"},{"label":"B","text":"农村包围城市、武装夺取政权的思想的提出并深入阐述"},{"label":"C","text":"系统阐述新民主主义革命理论"},{"label":"D","text":"形成社会主义革命和社会主义建设的重要思想"}],"answer":"A","answerText":"","analysis":"详见教材第17页：大革命时期，“这些关于新民主主义革命基本思想的提出，标志着毛泽东思想开始萌芽。”","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"single","stem":"标志着毛泽东思想初步形成的是","options":[{"label":"A","text":"新民主主义革命基本思想的提出"},{"label":"B","text":"农村包围城市、武装夺取政权的思想的提出并深入阐述"},{"label":"C","text":"系统阐述新民主主义革命理论"},{"label":"D","text":"形成社会主义革命和社会主义建设的重要思想"}],"answer":"B","answerText":"","analysis":"详见教材第17页：土地革命战争时期，“毛泽东提出并深入阐述的农村包围城市、武装夺取政权的思想，……标志着毛泽东思想的初步形成。","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"single","stem":"标志着毛泽东思想得到多方面展开而趋于成熟的是","options":[{"label":"A","text":"新民主主义革命基本思想的提出"},{"label":"B","text":"农村包围城市、武装夺取政权的思想的提出并深入阐述"},{"label":"C","text":"系统阐述新民主主义革命理论"},{"label":"D","text":"形成社会主义革命和社会主义建设的重要思想"}],"answer":"C","answerText":"","analysis":"详见教材第18页：遵义会议以后，“毛泽东在对革命实践经验和教训科学总结的基础上，系统阐述了新民主主义革命理论……标志着毛泽东思想得到多方面展开而趋于成熟。","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"single","stem":"标志着毛泽东思想的丰富和发展的是","options":[{"label":"A","text":"新民主主义革命基本思想的提出"},{"label":"B","text":"农村包围城市、武装夺取政权的思想的提出并深入阐述"},{"label":"C","text":"系统阐述新民主主义革命理论"},{"label":"D","text":"形成社会主义革命和社会主义建设的重要思想"}],"answer":"D","answerText":"","analysis":"详见教材第19页：“解放战争时期和新中国成立以后，”这一时期形成的关于社会主义革命和社会主义建设的重要思想，……是毛泽东思想的丰富和发展。","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"single","stem":"中国共产党历史上，第一次使用“毛泽东思想的活的灵魂”的表述是在","options":[{"label":"A","text":"《反对本本主义》"},{"label":"B","text":"《关于若干历史问题的决议》"},{"label":"C","text":"《关于修改党章的报告》"},{"label":"D","text":"《关于建国以来党的若干历史问题的决议》"}],"answer":"D","answerText":"","analysis":"1981年党的十一届六中全会通过的《中国共产党中央委员会关于建国以来党的若干历史问题的决议》指出：“毛泽东思想的活的灵魂，是贯穿于上述各个组成部分的立场、观点和方法，他们有三个基本方面，即实事求是，群众路线，独立自主。”","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"single","stem":"提出“没有调查，没有发言权“的著名论断是在","options":[{"label":"A","text":"《反对本本主义》"},{"label":"B","text":"《实践论》"},{"label":"C","text":"《<农村调查>的序言和跋》"},{"label":"D","text":"《湖南农民运动考察报告》"}],"answer":"A","answerText":"","analysis":"1930年，毛泽东在《反对本本主义》中强调调查研究是一切工作的第一步，提出“没有调查，没有发言权“的著名论断。","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"single","stem":"毛泽东思想的精髓是","options":[{"label":"A","text":"实事求是"},{"label":"B","text":"群众路线"},{"label":"C","text":"独立自主"},{"label":"D","text":"艰苦奋斗"}],"answer":"A","answerText":"","analysis":"实事求是是毛泽东思想的基本点，是毛泽东思想的精髓。","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"multi","stem":"毛泽东提出并深入阐述的农村包围城市、武装夺取政权的思想的代表性著作包括","options":[{"label":"A","text":"《中国的红色政权为什么能够存在？》"},{"label":"B","text":"《井冈山的斗争》"},{"label":"C","text":"《星星之火，可以燎原》"},{"label":"D","text":"《反对本本主义》"}],"answer":"ABCD","answerText":"","analysis":"详见教材第17页：土地革命战争时期，“毛泽东提出并深入阐述的农村包围城市、武装夺取政权的思想，……标志着毛泽东思想的初步形成。这一时期，其著作主要有《中国的红色政权为什么能够存在？》、《井冈山的斗争》、《星星之火可以燎原》、《反对本本主义》等。","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"multi","stem":"第一次国内革命战争时期，毛泽东提出的新民主主义革命基本思想主要体现在以下著作中：","options":[{"label":"A","text":"《星星之火，可以燎原》"},{"label":"B","text":"《中国社会各阶级的分析》"},{"label":"C","text":"《反对本本主义》"},{"label":"D","text":"《湖南农民运动考察报告》"}],"answer":"BD","answerText":"","analysis":"详见教材第17页：大革命时期，“这些关于新民主主义革命基本思想的提出，标志着毛泽东思想开始萌芽。“这一时期，毛泽东的主要著作是《中国社会各阶级的分析》、《湖南农民运动考察报告》。","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"multi","stem":"标志着毛泽东思想初步形成的重要文章主要有","options":[{"label":"A","text":"《中国的红色政权为什么能够存在？》"},{"label":"B","text":"《井冈山的斗争》"},{"label":"C","text":"《星星之火可以燎原》"},{"label":"D","text":"《反对本本主义》"}],"answer":"ABCD","answerText":"","analysis":"注意是“毛泽东思想初步形成“时期，其著作主要有《中国的红色政权为什么能够存在？》、《井冈山的斗争》、《星星之火可以燎原》、《反对本本主义》。","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"multi","stem":"体现毛泽东思想得到多方面展开而趋于成熟的著作主要有","options":[{"label":"A","text":"《新民主主义论》"},{"label":"B","text":"《矛盾论》、《实践论》"},{"label":"C","text":"《中国革命和中国共产党》、《论联合政府》"},{"label":"D","text":"《<共产党人>发刊词》"}],"answer":"ABCD","answerText":"","analysis":"注意是“毛泽东思想的成熟“时期，其著作主要有《矛盾论》、《实践论》，《<共产党人>发刊词》、《中国革命和中国共产党》、《新民主主义论》、《论联合政府》。详见教材第18页。","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"multi","stem":"毛泽东思想的活的灵魂是","options":[{"label":"A","text":"实事求是"},{"label":"B","text":"群众路线"},{"label":"C","text":"独立自主"},{"label":"D","text":"与时俱进"}],"answer":"ABC","answerText":"","analysis":"1981年党的十一届六中全会通过的《中国共产党中央委员会关于建国以来党的若干历史问题的决议》指出：贯穿于毛泽东思想各个组成部分的立场、观点和方法，是毛泽东思想的活的灵魂，它们有三个基本方面，即实事求是，群众路线，独立自主。","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"judge","stem":"毛泽东思想是马克思主义中国化第一次历史性飞跃的理论成果","options":[],"answer":"×","answerText":"","analysis":"不完整。毛泽东思想是马克思主义中国化时代化第一次历史性飞跃的理论成果","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"short","stem":"毛泽东思想的主要内容","options":[],"answer":null,"answerText":"新民主主义革命理论、社会主义革命和社会主义建设理论、革命军队建设和军事战略的理论、政策和策略的理论、思想政治工作和文化工作的理论、党的建设理论，这些是毛泽东思想的主要内容。","analysis":"","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"short","stem":"毛泽东思想的活的灵魂","options":[],"answer":null,"answerText":"（1）1981年党的十一届六中全会通过的《中国共产党中央委员会关于建国以来党的若干历史问题的决议》指出：贯穿于毛泽东思想各个组成部分的立场、观点和方法，是毛泽东思想的活的灵魂，它们有三个基本方面，即实事求是，群众路线，独立自主。 （2）实事求是，就是一切从实际出发，理论联系实际，坚持在实践中检验真理和发展真理。 群众路线，就是一切为了群众，一切依靠群众，从群众中来，到群众中去，把党的正确主张变为群众的自觉行动。 独立自主，就是坚持独立思考，走自己的路，就是坚定不移地维护民族独立、捍卫国家主权，把立足点放在依靠自己力量的基础上，同时积极争取外援，开展国际经济文化交流，学习外国一切对我们有益的先进事物。","analysis":"","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"short","stem":"如何科学认识毛泽东思想的历史地位","options":[],"answer":null,"answerText":"（1）毛泽东思想是马克思主义中国化时代化的第一个重大理论成果。毛泽东是马克思主义中国化时代化的伟大开拓者，是毛泽东思想的主要创立者。毛泽东思想是马克思主义中国化时代化第一次历史性飞跃的理论成果。 （2）毛泽东思想是中国革命和建设的科学指南。毛泽东思想是被实践证明了的关于中国革命和建设的正确的理论原则和经验总结。毛泽东思想关于社会主义建设的基本思想观点，仍具有重要的现实指导作用。 （3）毛泽东思想是中国共产党和中国人民宝贵的精神财富。毛泽东思想形成和发展的历史条件，与我们今天面临的形势和任务有很大的不同，但这丝毫没有减弱和降低毛泽东思想的科学价值。","analysis":"","chapter":"第一章 毛泽东思想的形成发展 学习自测题与解析"},{"type":"single","stem":"解决中国革命问题的基本前提是","options":[{"label":"A","text":"分清敌友"},{"label":"B","text":"认清中国国情"},{"label":"C","text":"成立无产阶级政党"},{"label":"D","text":"以马克思列宁主义为指导"}],"answer":"B","answerText":"B","analysis":"认清中国国情，是解决中国革命问题的基本前提。分清敌友，是革命的首要问题。所以应选B。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"single","stem":"近代中国最基本的国情是","options":[{"label":"A","text":"殖民地半殖民地社会"},{"label":"B","text":"自给自足的自然经济解体"},{"label":"C","text":"半殖民地半封建社会"},{"label":"D","text":"资本主义得到一定的发展"}],"answer":"C","answerText":"C","analysis":"鸦片战争后，由于西方列强入侵和封建统治腐败，中国逐步沦为半殖民地半封建社会。自给自足的自然经济解体和资本主义得到一定的发展是半殖民地半封建社会的具体表现。所以应选C。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"single","stem":"中国革命进入新民主主义革命阶段的标志是","options":[{"label":"A","text":"辛亥革命"},{"label":"B","text":"马克思主义在中国的传播"},{"label":"C","text":"中国共产党的成立"},{"label":"D","text":"五四运动"}],"answer":"D","answerText":"D","analysis":"以五四运动为标志，中国无产阶级开始作为独立的政治力量登上历史舞台，成为革命的领导力量，马克思列宁主义逐步成为中国革命的指导思想，中国革命进入新民主主义革命阶段。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"single","stem":"中国革命的首要对象是","options":[{"label":"A","text":"资产阶级"},{"label":"B","text":"官僚资本主义"},{"label":"C","text":"帝国主义"},{"label":"D","text":"封建主义"}],"answer":"C","answerText":"C","analysis":"近代中国社会的性质和主要矛盾，决定了中国革命的主要敌人就是帝国主义、封建主义和官僚资本主义。其中，帝国主义是中国革命的首要对象。近代中国所遭受的最大的压迫是来自帝国主义的民族压迫。帝国主义发动的一系列侵略战争，使近代中国由独立的封建社会变成半殖民地半封建的社会，是中国社会进步和发展的最大障碍，是近代中国贫困落后和一切灾难祸害的总根源。推翻帝国主义的压迫是中国走向独立和富强的前提。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"single","stem":"新民主主义革命最基本的动力是","options":[{"label":"A","text":"无产阶级"},{"label":"B","text":"农民阶级"},{"label":"C","text":"贫农"},{"label":"D","text":"工人和农民"}],"answer":"A","answerText":"A","analysis":"新民主主义革命的动力包括无产阶级、农民阶级、城市小资产阶级和民族资产阶级。其中，无产阶级是中国革命最基本的动力。农民是中国革命的主力军。城市小资产阶级是无产阶级的可靠同盟者。民族资产阶级也是中国革命的动力之一。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"single","stem":"中国革命的中心问题，也是新民主主义革命理论的核心问题是","options":[{"label":"A","text":"认清中国国情"},{"label":"B","text":"分清敌友"},{"label":"C","text":"无产阶级的领导权问题"},{"label":"D","text":"农民问题"}],"answer":"C","answerText":"C","analysis":"认清中国国情，是解决中国革命问题的基本前提。分清敌友，是革命的首要问题。无产阶级的领导权问题是中国革命的中心问题，也是新民主主义革命理论的核心问题。毛泽东在《国民革命与农民的运动》一文中，指出“农民问题乃国民革命的中心问题，农民不起来参加并拥护国民革命，国民革命不会成功；农民的运动不赶速地做起来，农民问题不会解决；农民问题不在现在的革命运动中得到相当的解决，农民不会拥护这个革命。”可以看出，农民问题也是中国革命的中心问题，但不是新民主主义革命理论的核心问题，所以D不完全符合题意。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"single","stem":"区别新民主主义革命与旧民主主义革命的根本标志是","options":[{"label":"A","text":"革命指导思想不同"},{"label":"B","text":"革命领导权不同"},{"label":"C","text":"革命前途不同"},{"label":"D","text":"革命对象不同"}],"answer":"B","answerText":"B","analysis":"区别新旧两种不同范畴的民主革命的根本标志是，革命的领导权是掌握在无产阶级手中还是掌握在资产阶级手中。无产阶级及其政党的领导，是中国革命取得胜利的根本保证。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"single","stem":"新民主主义革命的性质是","options":[{"label":"A","text":"无产阶级革命"},{"label":"B","text":"农民阶级革命"},{"label":"C","text":"新式的特殊的资产阶级民主主义革命"},{"label":"D","text":"旧式资产阶级民主主义革命"}],"answer":"C","answerText":"C","analysis":"近代中国半殖民地半封建社会的性质和中国革命的历史任务，决定了新民主主义革命的性质不是无产阶级社会主义革命，而是资产阶级民主主义革命。正如毛泽东所说：“现时中国的资产阶级民主主义革命，已不是旧式的一般的资产阶级民主主义的革命，这种革命已经过时了，而是新式的特殊的资产阶级民主主义的革命。”","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"single","stem":"新民主主义革命的前途是","options":[{"label":"A","text":"新民主主义"},{"label":"B","text":"社会主义"},{"label":"C","text":"资本主义"},{"label":"D","text":"民主主义"}],"answer":"B","answerText":"B","analysis":"新民主主义革命的前途是社会主义而不是资本主义。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"single","stem":"新民主主义国家的国体是","options":[{"label":"A","text":"无产阶级专政"},{"label":"B","text":"各革命阶级联合专政"},{"label":"C","text":"民主集中制的人民代表大会制度"},{"label":"D","text":"人民民主专政"}],"answer":"B","answerText":"B","analysis":"新民主主义国家的国体是无产阶级领导的以工农联盟为基础，包括小资产阶级、民族资产阶级和其他反帝反封建的人们在内的各革命阶级的联合专政。即：国体——各革命阶级联合专政。新民主主义国家的政体，是民主集中制的人民代表大会制度。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"single","stem":"新民主主义革命的经济纲领中，包含着新民主主义革命和社会主义革命双重性质的是","options":[{"label":"A","text":"没收封建地主阶级的土地"},{"label":"B","text":"保护民族工商业"},{"label":"C","text":"没收官僚资本"},{"label":"D","text":"没收民族资本"}],"answer":"C","answerText":"C","analysis":"没收官僚资本，包含着新民主主义革命和社会主义革命的双重性质。通过没收官僚资本建立起来的具有社会主义性质的国营经济，在新民主主义社会的多种经济成分中居于领导地位，为建立新民主主义的国家政权，实现向社会主义过渡奠定了坚实的基础。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"single","stem":"毛泽东系统阐述中国革命三大法宝的文章是","options":[{"label":"A","text":"《井冈山的斗争》"},{"label":"B","text":"《<共产党人>发刊词》"},{"label":"C","text":"《星星之火，可以燎原》"},{"label":"D","text":"《战争和战略问题》"}],"answer":"B","answerText":"B","analysis":"毛泽东在《<共产党人>发刊词》一文中，总结了中国革命两次胜利和两次失败的经验教训，揭示了中国革命发展的客观规律，提出了统一战线、武装斗争、党的建设是党在中国革命中战胜敌人的三个主要的法宝。毛泽东指出：“正确地理解了这三个问题及其相互关系，就等于正确地领导了全部中国革命。”","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"single","stem":"新民主主义革命的道路是","options":[{"label":"A","text":"城市暴动和起义"},{"label":"B","text":"农村包围城市，武装夺取政权"},{"label":"C","text":"经过长期的合法斗争以进入起义和战争"},{"label":"D","text":"先占城市后取乡村"}],"answer":"B","answerText":"B","analysis":"1938年11月，他在党的六届六中全会上明确指出：“共产党的任务，基本地不是经过长期合法斗争以进入起义和战争，也不是先占城市后取乡村，而是走相反的道路。”从而确立了经过长期武装斗争，先占乡村，后取城市，最后夺取全国胜利的革命道路。即农村包围城市、武装夺取政权的革命道路。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"multi","stem":"近代中国社会诸多矛盾中，占支配地位的主要矛盾是","options":[{"label":"A","text":"帝国主义和中华民族的矛盾"},{"label":"B","text":"地主阶级和农民阶级的矛盾"},{"label":"C","text":"资产阶级和工人阶级的矛盾"},{"label":"D","text":"封建主义和人民大众的矛盾"}],"answer":"AD","answerText":"AD","analysis":"在半殖民地半封建的近代中国，社会矛盾呈现出错综复杂的状况。在诸多社会矛盾中，占支配地位的主要矛盾是帝国主义和中华民族的矛盾、封建主义和人民大众的矛盾，而帝国主义和中华民族的矛盾，又是各种矛盾中最主要的矛盾。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"multi","stem":"新民主主义革命理论的实践基础是","options":[{"label":"A","text":"旧民主主义革命的失败呼唤新的革命理论"},{"label":"B","text":"新民主主义的艰辛探索奠定了革命理论形成的实践基础"},{"label":"C","text":"世界进入帝国主义和无产阶级革命时代"},{"label":"D","text":"中国共产党领导人民进行革命和建设的成功实践。"}],"answer":"AB","answerText":"AB","analysis":"新民主主义革命理论在近代中国革命的实践中应运而生，它的形成包含了对旧民主主义革命失败教训的深刻总结，A应选。新民主主义革命的实践，是新民主主义革命理论得以形成的基础和源泉。所以B应选。C和D是毛泽东思想形成发展的社会历史条件。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"multi","stem":"中国革命的主要敌人是","options":[{"label":"A","text":"资产阶级"},{"label":"B","text":"官僚资本主义"},{"label":"C","text":"帝国主义"},{"label":"D","text":"封建主义"}],"answer":"BCD","answerText":"BCD","analysis":"近代中国社会的性质和主要矛盾，决定了中国革命的主要敌人就是帝国主义、封建主义和官僚资本主义。所以BCD应选。资产阶级中，民族资产阶级是中国革命的动力之一，城市小资产阶级是无产阶级的可靠同盟者。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"multi","stem":"新民主主义革命的动力包括","options":[{"label":"A","text":"无产阶级"},{"label":"B","text":"农民阶级"},{"label":"C","text":"城市小资产阶级"},{"label":"D","text":"民族资产阶级"}],"answer":"ABCD","answerText":"ABCD","analysis":"新民主主义革命的动力包括无产阶级、农民阶级、城市小资产阶级和民族资产阶级。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"multi","stem":"新民主主义的基本纲领包括","options":[{"label":"A","text":"新民主主义的政治纲领"},{"label":"B","text":"新民主主义的经济纲领"},{"label":"C","text":"新民主主义的文化纲领"},{"label":"D","text":"新民主主义的社会纲领"}],"answer":"ABC","answerText":"ABC","analysis":"新民主主义的基本纲领包括新民主主义的政治纲领、新民主主义的经济纲领、新民主主义的文化纲领。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"multi","stem":"新民主主义经济纲领的主要内容是","options":[{"label":"A","text":"没收封建地主阶级的土地归农民所有"},{"label":"B","text":"没收外国在华资本归新民主主义的国家所有"},{"label":"C","text":"没收官僚资产阶级的垄断资本归新民主主义的国家所有"},{"label":"D","text":"保护民族工商业"}],"answer":"ACD","answerText":"ACD","analysis":"新民主主义的经济纲领是：没收封建地主阶级的土地归农民所有，没收官僚资产阶级的垄断资本归新民主主义的国家所有，保护民族工商业。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"multi","stem":"新民主主义革命时期，中国共产党领导的统一战线，先后经历了","options":[{"label":"A","text":"国共合作的统一战线"},{"label":"B","text":"工农民主统一战线"},{"label":"C","text":"抗日民族统一战线"},{"label":"D","text":"人民民主统一战线"}],"answer":"ABCD","answerText":"ABCD","analysis":"新民主主义革命时期，中国共产党领导的统一战线，先后经历了国共合作的统一战线、工农民主统一战线、抗日民族统一战线、人民民主统一战线等几个时期。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"multi","stem":"总结新民主主义革命时期党建立、巩固和发展统一战线的实践经验，主要是","options":[{"label":"A","text":"要建立巩固的工农联盟"},{"label":"B","text":"要正确对待资产阶级，尤其是民族资产阶级"},{"label":"C","text":"一切经过统一战线,一切服从统一战线"},{"label":"D","text":"采取区别对待的方针"}],"answer":"ABD","answerText":"ABD","analysis":"抗日战争时期王明在统一战线问题上所犯的错误是,主张“一切经过统一战线,一切服从统一战线”，将抗日战争的领导权送给国民党，实质上是对国民党的反人民政策的妥协退让。所以C不选。详见2023年版教材第61页。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"multi","stem":"总结党在新民主主义革命时期开展武装斗争的革命经验，建设人民军队","options":[{"label":"A","text":"要坚持党对军队的绝对领导"},{"label":"B","text":"要建设全心全意为人民服务的人民军队"},{"label":"C","text":"开展革命的政治工作"},{"label":"D","text":"要坚持正确的战略战术原则"}],"answer":"ABCD","answerText":"ABCD","analysis":"详见2023年版教材第61-62页。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"multi","stem":"新民主主义革命时期，中国共产党在加强自身建设中积累了丰富的经验，归纳起来主要有","options":[{"label":"A","text":"必须把思想建设始终放在党的建设的首位"},{"label":"B","text":"必须在任何时候都重视党的组织建设"},{"label":"C","text":"必须重视党的作风建设"},{"label":"D","text":"必须联系党的政治路线加强党的建设"}],"answer":"ABCD","answerText":"ABCD","analysis":"详见2023年版教材第63页。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"multi","stem":"中国共产党在中国革命中战胜敌人的三个法宝是","options":[{"label":"A","text":"统一战线"},{"label":"B","text":"武装斗争"},{"label":"C","text":"党的建设"},{"label":"D","text":"土地革命"}],"answer":"ABC","answerText":"ABC","analysis":"毛泽东在《<共产党人>发刊词》一文中，总结了中国革命两次胜利和两次失败的经验教训，揭示了中国革命发展的客观规律，提出了统一战线、武装斗争、党的建设是党在中国革命中战胜敌人的三个主要的法宝。毛泽东指出：“正确地理解了这三个问题及其相互关系，就等于正确地领导了全部中国革命。”","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"multi","stem":"中国革命走农村包围城市、武装夺取政权的道路，必须处理好（ ）三者之间的关系。","options":[{"label":"A","text":"土地革命"},{"label":"B","text":"党的建设"},{"label":"C","text":"武装斗争"},{"label":"D","text":"农村根据地建设"}],"answer":"ACD","answerText":"ACD","analysis":"中国革命走农村包围城市、武装夺取政权的道路，根本在于处理好土地革命、武装斗争、农村革命根据地建设三者之间的关系。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"judge","stem":"新民主主义国家的国体是各革命阶级的联合专政，政体是政治协商制度。","options":[],"answer":"×","answerText":"错","analysis":"新民主主义国家的国体是各革命阶级的联合专政，政体是民主集中制的人民代表大会制度。","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"short","stem":"什么是新民主主义革命的总路线？","options":[],"answer":null,"answerText":"总路线是党和国家在某个历史阶段制定各方面具体工作路线和政策的总依据，是根本指导路线。1939年，毛泽东在《中国革命和中国共产党》一文中第一次提出了“新民主主义的革命”的科学概念。1948年，毛泽东在《在晋绥干部会议上的讲话》中完整地总结和概括了新民主主义革命总路线的内容，即无产阶级领导的，人民大众的，反对帝国主义、封建主义和官僚资本主义的革命。新民主主义革命总路线反映了中国革命的基本规律，指明了中国革命的对象、动力、领导力量、性质和前途，是新民主主义革命的指导路线。","analysis":"","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"short","stem":"新民主主义基本纲领的主要内容是什么？","options":[],"answer":null,"answerText":"新民主主义的政治纲领是：推翻帝国主义和封建主义的统治，建立一个无产阶级领导、以工农联盟为基础的、各革命阶级联合专政的新民主主义的共和国。 新民主主义的经济纲领是：没收封建地主阶级的土地归农民所有，没收官僚资产阶级的垄断资本归新民主主义的国家所有，保护民族工商业。 新民主主义的文化纲领：无产阶级领导的人民大众的反帝反封建的文化，即民族的科学的大众的文化。","analysis":"","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"short","stem":"如何认识中国革命走农村包围城市、武装夺取政权道路的必要性及重要意义？","options":[],"answer":null,"answerText":"必要性： 中国革命必须走农村包围城市、武装夺取政权的道路，是由中国所处的时代特点和具体国情决定的。 一方面，在半殖民地半封建的中国社会，内无民主制度而受封建主义的压迫，外无民族独立而受帝国主义的压迫。中国的无产阶级根本不可能像在资本主义国家那样，先在城市经过长期的、公开的合法斗争来教育人民、积蓄力量，然后再组织武装起义，夺取政权。中国革命的主要斗争形式只能是武装斗争，以革命的武装消灭反革命的武装，相应的主要组织形式必然是军队。 另一方面，近代中国是一个农业大国，农民占全国人口的绝大多数，是无产阶级可靠的同盟军和革命的主力军。在中国开展革命斗争，必须充分地发动农民，凝聚农民阶级的革命力量，否则就无法摧毁帝国主义和封建地主阶级反动统治的基础。这就要求无产阶级及其政党必须深入农村，从解决农民的土地问题入手，组织、发动和武装农民，使革命战争获得广大农民的支持和参加，为最后夺取全国政权奠定基础。 重要意义： 中国共产党在探索中国革命道路的过程中，不是照抄照搬俄国十月革命的经验，而是从中国的实际出发，开辟了引导中国革命走向胜利的正确道路。中国革命道路理论，是中国共产党运用马克思主义的立场、观点和方法，分析、研究和解决中国革命具体问题的光辉典范，反映了中国半殖民地半封建社会民主革命发展的客观规律，独创性地发展了马克思列宁主义。中国革命道路理论对于推进马克思主义中国化时代化具有重要的方法论意义。","analysis":"","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"short","stem":"如何理解新民主主义革命的三大法宝及其相互关系？","options":[],"answer":null,"answerText":"统一战线、武装斗争、党的建设是新民主主义革命的三大法宝，是新民主主义革命胜利的基本经验。 毛泽东系统地论述了统一战线、武装斗争和党的建设三者之间的关系。他指出，统一战线和武装斗争是中国革命的两个基本特点，是战胜敌人的两个基本武器。统一战线是实行武装斗争的统一战线，武装斗争是统一战线的中心支柱，党的组织则是掌握统一战线和武装斗争这两个武器以实行对敌冲锋陷阵的英勇战士。","analysis":"","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"short","stem":"简述土地革命、武装斗争、农村革命根据地建设三者之间的关系。","options":[],"answer":null,"answerText":"中国革命走农村包围城市、武装夺取政权的道路，根本在于处理好土地革命、武装斗争、农村革命根据地建设三者之间的关系。土地革命是民主革命的基本内容；武装斗争是中国革命的主要形式，是农村根据地建设和土地革命的强有力保证；农村革命根据地是中国革命的战略阵地，是进行武装斗争和开展土地革命的依托。在党的领导下，实现了土地革命、武装斗争、农村革命根据地建设三者的密切结合和有机统一。","analysis":"","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"material","stem":"材料分析题 秋收起义几仗打下来，部队相继失利，损失很大，队伍“竞至溃不成军”。毛泽东在文家市里仁学校召开了前敌委员会会议，讨论部队的进军方向问题。到什么地方比较适宜呢?毛泽东拿着一份从学校借来的地图，指着湘赣边界山形最宽的部分，用生动形象的比喻说：这里像眉毛一样的地方，是罗霄山脉中段，最适合做我们的落脚点，我们要到那里去当“山大王”。 听了毛泽东的分析，在经过激烈争论后，大多数同志同意毛泽东的主张，也有一些同志不同意毛泽东的意见，师长余洒度就极力反对，他说，攻打长沙是省委决定了的，我们现在全军会师了，就应该立即反攻浏阳，直取长沙；不打长沙，却退到农村，这叫什么革命?毛泽东耐心地说：我们这个山大王是红色的“山大王”，而不是过去的“山大王”，是代表人民利益的工农武装，是共产党领导的，有主义、有政策、有办法的“山大王”。中国政治不统一，经济发展不平衡，矛盾很多，我们要找敌人统治薄弱的地方。毛泽东的话，通俗易懂，包含着极其丰富的深刻的真理。总指挥卢德铭坚决支持毛泽东的主张，他说：毛委员讲得对，现在交通要道和城市不是我们占领的地方。如果攻打长沙，就有全军覆没之险。 ——苏扬：《中国出了个毛泽东——中外名人的评说》，解放军出版社，1991年 请回答： 1.中国革命的发展道路是什么?为什么必须走这条道路? 2.结合文家市前敌委员会会议上的争论，谈在中国如何运用马克思主义？ 3. 井冈山革命根据地的建立，对中国革命有什么影响？","options":[],"answer":null,"answerText":"1.中国革命必须走农村包围城市、武装夺取政权的道路。 近代中国是一个政治、经济、文化发展不平衡的半殖民地半封建的大国。中国经济发展的不平衡，没有统一的资本主义经济，自给自足的自然经济广泛存在，这就为在农村建立革命根据地提供了条件。由于政治上的不平衡，城市是反革命力量统治的中心，农村则是其统治的薄弱环节，这是农村革命根据地能够存在和发展的根本原因。 红色政权首先发生和能够长期存在的地方，也是受过大革命影响、曾经有过高涨的革命群众运动的地方，为农村革命根据地的建立奠定了较好的群众基础。 全国革命形势的继续向前发展，是中国红色政权能够存在和发展的又一重要的客观条件。 相当力量正式红军的存在，党的领导及其正确的政策，则是红色政权能够存在和发展的主观原因和条件。 2.在中国运用马克思主义就是要实现马克思主义中国化时代化，就是立足中国国情和时代特点，坚持把马克思主义基本原理同中国具体实际相结合、同中华优秀传统文化相结合，运用马克思主义的立场、观点、方法，深入研究和解决中国革命、建设、改革不同历史时期的实际问题，科学回答时代提出的重大理论和实践课题，创造新的理论成果。 3. 井冈山革命根据地的建立，点燃了“ 工农武装割据”的星星之火，为中国革命的中心工作完成从城市到农村的伟大战略转移，走上 农村包围城市，武装夺取政权，开辟了新的正确道路。","analysis":"","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"material","stem":"材料分析题 材料1：毛泽东指出：“中国新民主主义的革命要胜利，没有一个包括全民族绝大多数人口的最广泛的统一战线，是不可能的。不但如此，这个统一战线还必须是在中国共产党的坚强的领导之下。没有中国共产党的坚强的领导，任何革命统一战线也是不能胜利的。” ——摘自《毛泽东选集》第四卷，人民出版社1991年版，第1257页。 材料2：毛泽东指出：“中国无产阶级应该懂得：他们自己虽然是一个最有觉悟性和最有组织性的阶级，但是如果单凭自己一个阶级的力量，是不能胜利的。而要胜利，他们就必须在各种不同的情形下团结一切可能的革命的阶级和阶层，组织革命的统一战线。在中国社会的各阶级中，农民是工人阶级的坚固的同盟军，城市小资产阶级也是可靠的同盟军，民族资产阶级则是在一定时期中和一定程度上的同盟军，这是现代中国革命的历史所已经证明了的根本规律之一。” ——摘自《毛泽东选集》第二卷，人民出版社1991年版，第645页。 材料3：毛泽东指出：“当我们党的政治路线是正确地处理同资产阶级建立统一战线或被迫着分裂统一战线的问题时，我们党的发展、巩固和布尔什维克化就前进一步；而如果是不正确地处理同资产阶级的关系时，我们党的发展、巩固和布尔什维克化就会要后退一步。……这一论断，很明显地，已经被十八年党的历史所证明了。” ——摘自《毛泽东选集》第二卷，人民出版社1991年版，第605页。 请回答： （1）谈谈统一战线在中国革命中的重要性。 （2）我们党在新民主主义革命时期有哪些建立、巩固和发展统一战线的实践经验？","options":[],"answer":null,"answerText":"(1)统一战线是无产阶级政党策略思想的重要内容，是中国共产党在中国革命中战胜敌人的三大法宝之一。中国半殖民地半封建社会的阶级状况和中国革命的长期性、残酷性及其发展的不平衡性，决定了必须建立最广泛的统一战线，把农民、城市小资产阶级以及其他的中间阶级等一切可以团结和利用的力量，团结在自己的周围，以逐步从根本上改变敌强我弱的态势，夺取中国革命的最终胜利。 (2)党建立、巩固和发展统一战线的实践经验，主要有： 一要建立巩固的工农联盟。 二要正确对待资产阶级，尤其是民族资产阶级。在革命斗争中依据革命的需要，对资产阶级实行既联合又斗争的策略。 三要采取区别对待的方针。在革命进程中，坚持发展进步势力、争取中间势力、孤立顽固势力。 四要坚持独立自主的原则。保持党在政治上、组织上和思想上的独立性。","analysis":"","chapter":"第二章 新民主主义革命理论 学习自测题与解析"},{"type":"single","stem":"从中华人民共和国成立到社会主义改造基本完成，是我国从新民主主义社会到社会主义的过渡时期，这一时期，我国社会的性质是","options":[{"label":"A","text":"资本主义社会"},{"label":"B","text":"社会主义社会"},{"label":"C","text":"民主主义社会"},{"label":"D","text":"新民主主义社会"}],"answer":"D","answerText":"D","analysis":"从中华人民共和国成立到社会主义改造基本完成，是我国从新民主主义社到社会主义的过渡时期，这一时期，我国社会的性质是新民主主义社会。","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"single","stem":"随着土地改革的基本完成，我国社会的主要矛盾已转变成","options":[{"label":"A","text":"社会主义道路同资本主义道路的矛盾"},{"label":"B","text":"帝国主义和中华民族的矛盾、封建主义和人民大众的矛盾"},{"label":"C","text":"工人阶级同资产阶级的矛盾"},{"label":"D","text":"人民日益增长的物质文化需要同落后的社会生产之间的矛盾"}],"answer":"C","answerText":"C","analysis":"随着土地改革的基本完成，工人阶级同资产阶级的矛盾逐步成为我国社会的主要矛盾。","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"single","stem":"正式批准过渡时期的总路线是在","options":[{"label":"A","text":"1953年6月，中央政治局会议"},{"label":"B","text":"1953年6月，党的七届四中全会"},{"label":"C","text":"1954年2月，中央政治局会议"},{"label":"D","text":"1954年2月，党的七届四中全会"}],"answer":"D","answerText":"D","analysis":"193年6月。毛泽东在中央政治局会议上正式提出过渡时期的总路线和总任务，同年12月形成了关于总路线的完整表述，1954年2月，党的七届四中全会通过决议，正式批准中央政治局确认的这条总路线。","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"single","stem":"过渡时期总路线的主体是","options":[{"label":"A","text":"国家的社会主义工业化"},{"label":"B","text":"私营经济的国有化"},{"label":"C","text":"个体农业的集体化"},{"label":"D","text":"对个体农业、手工业和资本主义工商业的改造"}],"answer":"A","answerText":"A","analysis":"党在过渡时期总路线的主要内容被概括为“一化三改”。“一化”即社会主义工业化。","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"single","stem":"对个体农业和手工业实行社会主义改造的方针是","options":[{"label":"A","text":"趁热打铁，积极领导"},{"label":"B","text":"自愿互利，国家帮助"},{"label":"C","text":"积极领导，稳步前进"},{"label":"D","text":"国家帮助，典型示范"}],"answer":"C","answerText":"C","analysis":"中国共产党对个体农业和手工业实行社会主义改造，坚持积极领导、稳步前进的方针，采取循序渐进的步骤。","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"single","stem":"对资本主义工商业进行社会主义改造的主要方法是","options":[{"label":"A","text":"和平赎买"},{"label":"B","text":"统购统销"},{"label":"C","text":"公私合营"},{"label":"D","text":"合作化"}],"answer":"A","answerText":"A","analysis":"用和平赎买的方法改造资本主义工商业。","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"single","stem":"手工业的社会主义改造经历了由小到大、由低级到高级的三个步骤，这三个步骤是 ①办手工业供销小组。②成立互助组。③办手工业供销合作社。④建立初级农业生产合作社。⑤建立手工业生产合作社。⑥发展高级社。","options":[{"label":"A","text":"②④⑥"},{"label":"B","text":"①③⑤"},{"label":"C","text":"②③⑤"},{"label":"D","text":"②③⑥"}],"answer":"B","answerText":"B","analysis":"手工业的社会主义改造经历了由小到大、由低级到高级的三个步骤。第一步，办手工业供销小组。第二步，办手工业供销合作社。第三步，建立手工业生产合作社。","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"single","stem":"对资本主义工商业的社会主义改造经历的步骤，按顺序为 ①主要实行初级形势的国家资本主义。②实行全行业的公私合营。③主要实行个别企业的公私合营。④用和平赎买的方法改造资本主义工商业。","options":[{"label":"A","text":"④①③②"},{"label":"B","text":"④③②"},{"label":"C","text":"①③②"},{"label":"D","text":"①③④②"}],"answer":"C","answerText":"C","analysis":"对资本主义工商业的社会主义改造经历了三个步骤。第一步，主要实行初级形势的国家资本主义。第二步，主要实行个别企业的公私合营。第三步，实行全行业的公私合营。用和平赎买的方法改造资本主义工商业是对资本主义工商业的社会主义改造道路。","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"multi","stem":"关于中国新民主主义社会，下列说法正确的是","options":[{"label":"A","text":"就时间来讲，它是指从1949年中华人民共和国的成立到1956年社会主义改造的基本完成"},{"label":"B","text":"它是一个过渡性社会形态"},{"label":"C","text":"它是一个独立的社会形态"},{"label":"D","text":"它与社会主义初级阶段本质上是相同的"}],"answer":"AB","answerText":"AB","analysis":"从中华人民共和国成立到社会主义改造基本完成，是我国从新民主主义到社会主义的过渡时期。这一时期，我国社会的性质是新民主主义社会。新民主主义社会不是一个独立的社会形态，而是由新民主主义向社会主义转变的过渡性社会形态。","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"multi","stem":"从中华人民共和国成立到社会主义改造基本完成，是我国从新民主主义到社会主义的过渡时期。这一时期中国社会的阶级构成主要包括","options":[{"label":"A","text":"工人阶级"},{"label":"B","text":"农民阶级"},{"label":"C","text":"民族资产阶级"},{"label":"D","text":"城市小资产阶级"}],"answer":"ABCD","answerText":"ABCD","analysis":"与新民主主义时期三种不同性质的主要经济成分相联系，中国社会的阶级构成主要是工人阶级、农民阶级和其他小资产阶级、民族资产阶级等基本的阶级力量。","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"multi","stem":"在新民主主义社会中，主要的经济成分有哪几种","options":[{"label":"A","text":"合作社经济"},{"label":"B","text":"个体经济"},{"label":"C","text":"社会主义经济"},{"label":"D","text":"资本主义经济"}],"answer":"BCD","answerText":"BCD","analysis":"在新民主主义社会中,存在着五种经济成分，即社会主义性质的国营经济、半社会主义性质的合作社经济、农民和手工业者的个体经济、私人资本主义经济和国家资本主义经济。其中半社会主义性质的合作社经济是个体经济向社会主义集体经济过渡的形式，国家资本主义经济是私人资本主义经济向社会主义国营经济过渡的形式。所以，主要的经济成分是三种：社会主义经济、个体经济和资本主义经济。","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"multi","stem":"农业社会主义大体上经历了（ ）发展阶段","options":[{"label":"A","text":"互助组"},{"label":"B","text":"初级社"},{"label":"C","text":"中级社"},{"label":"D","text":"高级社"}],"answer":"ABD","answerText":"ABD","analysis":"农业社会主义大体上经历了互助组、初级社高级社三个发展阶段。","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"multi","stem":"在进行社会主义改造、向社会主义过渡的进程中，中国共产党积累了丰富的历史经验，包括","options":[{"label":"A","text":"坚持社会主义工业化建设与社会主义改造同时并举。"},{"label":"B","text":"采取积极引导、逐步过渡的方式。"},{"label":"C","text":"用和平方法进行改造。"},{"label":"D","text":"采用从低级到高级的国家资本主义的过渡形式。"}],"answer":"ABC","answerText":"ABC","analysis":"在进行社会主义改造、向社会主义过渡的进程中，中国共产党积累了丰富的历史经验。第一，坚持社会主义工业化建设与社会主义改造同时并举。第二，采取积极引导、逐步过渡的方式。第三，用和平方法进行改造。","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"multi","stem":"对资本主义工商业实行和平赎买，有利于","options":[{"label":"A","text":"发挥私营工商业在国计民生方面的积极作用，促进国民经济发展"},{"label":"B","text":"争取和团结民族资产阶级，有利于团结各民主党派和各界爱国民主人士，巩固和发展统一战线"},{"label":"C","text":"发挥民族资产阶级中大多数人的知识、才能、技术专长和管理经验"},{"label":"D","text":"争取和团结那些原来同资产阶级相联系的知识分子为社会主义建设服务。"}],"answer":"ABCD","answerText":"ABCD","analysis":"对资本主义工商业实行和平赎买，有利于发挥私营工商业在国计民生方面的积极作用，促进国民经济发展；有利于争取和团结民族资产阶级，有利于团结各民主党派和各界爱国民主人士，巩固和发展统一战线；有利于发挥民族资产阶级中大多数人的知识、才能、技术专长和管理经验，也有利于争取和团结那些原来同资产阶级相联系的知识分子为社会主义建设服务。","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"judge","stem":"我国的社会主义改造取得了历史性的胜利，没有出现失误和偏差。","options":[],"answer":"×","answerText":"错","analysis":"我国的社会主义改造取得了历史性的胜利，同时，也出现了一些失误和偏差。具体详见2023版教材第85页。","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"short","stem":"新民主主义社会为什么是一个过渡性的社会？","options":[],"answer":null,"answerText":"从中华人民共和国成立到社会主义改造基本完成，是我国从新民主主义向社会主义过渡的时期。这一时期，我国社会的性质是新民主主义社会。新民主主义社会不是一个独立的社会形态，而是由新民主主义向社会主义转变的过渡性社会形态。 在新民主主义社会中，存在着五种经济成分，即：社会主义性质的国营经济、半社会主义性质的合作社经济、农民和手工业者的个体经济、私人资本主义经济和国家资本主义经济。新民主主义要继续向前发展，就要不断扩大国营经济，同时逐步将资本主义经济和个体经济改变为社会主义经济，使社会主义经济逐步成为我国的经济基础。 与新民主主义时期三种不同性质的主要经济成分相联系，中国社会的阶级构成主要是工人阶级、农民阶级和其他小资产阶级、民族资产阶级。由于农民和手工业者的个体经济既可以自发地走向资本主义，也可以被引导走向社会主义，其本身并不代表一种独立的发展方向。随着土地改革的基本完成，工人阶级和资产阶级的矛盾逐步成为国内的主要矛盾。而解决这一矛盾，必然使中国社会实现向社会主义的转变。 在新民主主义社会中，社会主义的因素不论在经济上还是政治上都已经居于领导地位，但非社会主义因素仍有很大比重。社会主义因素居于领导地位，加上当时有利于发展社会主义的国际条件，决定了社会主义因素将不断增长并获得最终胜利，非社会主义因素将不断受到限制和改造。为了促进社会生产力的进一步发展，实现国家富强、民族振兴，我国新民主主义社会必须适时地逐步过渡到社会主义社会。因此，我国新民主主义社会是属于社会主义体系的，是逐步过渡到社会主义社会的过渡性质的社会。","analysis":"","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"short","stem":"如何认识党在过渡时期的总路线？","options":[],"answer":null,"answerText":"1953年6月，毛泽东在中央政治局会议上正式提出过渡时期的总路线和总任务，同年12月形成了关于总路线的完整表述：“从中华人民共和国成立，到社会主义改造基本完成，这是一个过渡时期。党在这个过渡时期的总路线和总任务，是要在一个相当长的时期内，逐步实现国家的社会主义工业化，并逐步实现国家对农业、对手工业和对资本主义工商业的社会主义改造。” 党在过渡时期总路线的主要内容被概括为“一化三改”。“一化”即社会主义工业化，“三改”即对个体农业、手工业和资本主义工商业的社会主义改造。它们之间相互联系，不可分离，可以比喻为鸟的“主体”和“两翼”。其中，“一化”是“主体”，“三改”是“两翼”，两者相辅相成、相互促进。这是一条社会主义建设和社会主义改造同时并举的路线，体现了社会主义工业化和社会主义改造的紧密结合，体现了解放生产力与发展生产力、变革生产关系与发展生产力的有机统一。","analysis":"","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"short","stem":"如何认识我国社会主义改造的基本经验：","options":[],"answer":null,"answerText":"一是坚持社会主义工业化建设与社会主义改造同时并举。 二是采取积极引导、逐步过渡的方式。 三是用和平的方法进行改造。","analysis":"","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"short","stem":"如何理解中国确立社会主义基本制度的重大意义是什么？","options":[],"answer":null,"answerText":"社会主义基本制度的确立是中国历史 上最深刻最伟大的社会变革 ，为当代中国一切发展进步奠定了制度基础，也为中国特色社会主义制度的创新和发展提供了重要前提。 社会主义基本制度的确立，为当代中国一切发展进步奠定了制度基础。社会主义制度的建立极大地提高了工人阶级和广大劳动人民的积极性、创造性，极大地促进了我国社会生产力的发展。社会主义基本制度以其与社会化大生产的一致性和能够在经济落后条件下尽可能地集中力量办大事的优势，为发展社会生产力开辟了广阔的道路。 我国社会生产力的发展，初步显示了社会主义的优越性。随着社会主义建设的全面展开，生产水平有了很大提高，教育、科学、文化、卫生、体育事业有很大发展，我国主要工农业产品的产量在世界的位次都明显提高。我国工业化、现代化建设取得的辉煌成就，离不开选择了社会主义道路这个根本的前提条件。 中国共产党深刻认识到，实现中华民族伟大复兴，必须建立符合我国实际的先进社会制度。 社会主义基本制度的确立，是以毛泽东同志为主要代表的中国共产党人对一个脱胎于半殖民地半封建的东方大国如何进行社会主义革命问题的系统回答和正确解决，是马克思列宁主义关于社会主义革命理论在中国的正确运用和创造性发展的结果。它不仅再次证明了马克思列宁主义的真理性，而且以其独创性的理论原则和经验总结丰富和发展了科学社会主义理论。","analysis":"","chapter":"第三章 社会主义改造理论  学习自测题与解析"},{"type":"single","stem":"毛泽东明确提出以苏为鉴，独立自主地探索适合中国情况的社会主义建设道路的著作是","options":[{"label":"A","text":"《论十大关系》"},{"label":"B","text":"《新民主主义论》"},{"label":"C","text":"《关于正确处理人民内部矛盾的问题》"},{"label":"D","text":"《中国革命和中国共产党》"}],"answer":"A","answerText":"A","analysis":"1956年，毛泽东先后在中央政治局扩大会议和最高国务会议上，作了《论十大关系》的报告， 初步总结了我国社会主义建设的经验，明确提出要以苏为鉴，独立自主地探索适合中国情况的社会主义建设道路。《论十大关系》标志着党探索中国社会主义道路的良好开端。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"single","stem":"《论十大关系》的报告围绕的基本方针是","options":[{"label":"A","text":"独立自主"},{"label":"B","text":"自力更生为主，争取外援为辅"},{"label":"C","text":"调动一切积极因素，为社会主义事业服务"},{"label":"D","text":"走中国特色社会主义道路"}],"answer":"C","answerText":"C","analysis":"《论十大关系》确定了一个基本方针，就是“努力把党内党外、国内国外的一切积极的因素，直接的、间接的积极因素，全部调动起来”，为社会主义建设服务。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"single","stem":"《论十大关系》第一条主要讨论","options":[{"label":"A","text":"重工业和轻工业的关系"},{"label":"B","text":"重工业和轻工业、农业的关系"},{"label":"C","text":"沿海工业和内地工业的关系"},{"label":"D","text":"经济建设和国防建设的关系"}],"answer":"B","answerText":"B","analysis":"《十大关系》第一条讨论重工业和轻工业、农业的关系","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"single","stem":"《论十大关系》的前五条主要讨论经济问题，其中前三条讲重工业和轻工业、农业的关系，沿海工业和内地工业的关系，经济建设和国防建设的关系。这实际上明确提出了","options":[{"label":"A","text":"中国的工业化道路问题"},{"label":"B","text":"中国的经济建设问题"},{"label":"C","text":"中国的工业发展问题"},{"label":"D","text":"工业发展的平衡问题"}],"answer":"A","answerText":"A","analysis":"“十大关系”前五条主要讨论经济问题，着眼于调动经济领域各个方面的积极因素。其中前三条讲重工业和轻工业、农业的关系，沿海工业和内地工业的关系，经济建设和国防建设的关系。这实际上是在论述如何开辟一条和苏联有所不同的中国工业化道路问题。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"single","stem":"毛泽东系统论述社会主义社会矛盾理论的著作是","options":[{"label":"A","text":"《关于正确处理人民内部矛盾的问题》"},{"label":"B","text":"《新民主主义论》"},{"label":"C","text":"《论十大关系》"},{"label":"D","text":"《中国社会各阶级的分析》"}],"answer":"A","answerText":"A","analysis":"党在八大前后，特别是毛泽东在1957年2月所作的《关于正确处理人民内部矛盾的问题》的报告，系统论述了社会主义社会矛盾的理论。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"single","stem":"毛泽东在《关于正确处理人民内部矛盾的问题》的报告中指出，社会主义社会的基本矛盾是","options":[{"label":"A","text":"人民内部的非对抗性的矛盾"},{"label":"B","text":"生产关系和生产力之间、上层建筑和经济基础之间的矛盾"},{"label":"C","text":"无产阶级和资产阶级之间、社会主义和资本主义之间的矛盾"},{"label":"D","text":"人民日益增长的物质文化需要同落后的社会生产之间的矛盾"}],"answer":"B","answerText":"B","analysis":"关于社会主义社会的基本矛盾。毛泽东指出：“在社会主义社会中，基本的矛盾仍然是生产关系和生产力之间的矛盾，上层建筑和经济基础之间的矛盾。”","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"single","stem":"党的八大正确分析了社会主义改造完成后我国社会主要矛盾的变化，指出，社会主义制度在我国已经基本上建立起来了。我们国内的主要矛盾，已经是","options":[{"label":"A","text":"人民日益增长的物质文化需要同落后的社会生产之间的矛盾"},{"label":"B","text":"人民对于建立先进的农业国的要求同落后的工业国的现实之间的矛盾"},{"label":"C","text":"人民对于经济文化迅速发展的需要同当前经济文化不能满足人民需要的状况之间的矛盾"},{"label":"D","text":"无产阶级和资产阶级的矛盾"}],"answer":"C","answerText":"C","analysis":"党的八大正确分析了社会主义改造完成后我国社会主要矛盾的变化，指出：社会主义制度在我国已经基本上建立起来了。我们国内的主要矛盾已经不再是工人阶级和资产阶级的矛盾，而是人民对于人民对于建立先进的工业国的要求同落后的农业国的现实之间的矛盾，是经济文化迅速发展的需要同当前经济文化不能满足人民需要的状况之间的矛盾。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"single","stem":"社会主义建设道路初步探索时期，解决人民内部矛盾的总方针是","options":[{"label":"A","text":"采用专政和民主两种方法"},{"label":"B","text":"“团结—批评—团结”"},{"label":"C","text":"用民主的方法"},{"label":"D","text":"用专政的方法"}],"answer":"C","answerText":"C","analysis":"关于正确处理人民内部矛盾的方针。毛泽东指出，用民主的方法解决人民内部矛盾，这是一个总方针。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"single","stem":"社会主义建设道路初步探索时期，针对人民内部矛盾在具体实践中的不同情况，毛泽东提出了一系列具体方针、原则。对于政治思想领域的人民内部矛盾","options":[{"label":"A","text":"实行“百花齐放、百家争鸣”的方针，通过自由讨论和科学实践、艺术实践去解决"},{"label":"B","text":"实行统筹兼顾、适当安排的方针，兼顾国家、集体和个人三方面的利益"},{"label":"C","text":"要坚持民主集中制原则，努力克服政府机关的官僚主义，也要加强对群众的思想教育"},{"label":"D","text":"实行“团结—批评一团结”的方针，坚持说服教育、讨论的方法"}],"answer":"D","answerText":"D","analysis":"针对人民内部矛盾在具体实践中的不同情况，毛泽东提出了一系列具体方针、原则：对于政治思想领域的人民内部矛盾，实行“团结—批评一团结”的方针，坚持说服教育、讨论的方法；对于物质利益、分配方面的人民内部矛盾，实行统筹兼顾、适当安排的方针，兼顾国家、集体和个人三方面的利益；对于人民群众和政府机关的矛盾，要坚持民主集中制原则，努力克服政府机关的官僚主义，也要加强对群众的思想教育；对于科学文化领域里的矛盾，实行“百花齐放、百家争鸣”的方针，通过自由讨论和科学实践、艺术实践去解决……","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"single","stem":"社会主义建设道路初步探索时期，毛泽东强调，（ ）是社会主义国家政治生活的主题。","options":[{"label":"A","text":"调动一切积极因素为社会主义事业服务"},{"label":"B","text":"关于正确处理人民内部矛盾的问题"},{"label":"C","text":"走中国工业化道路"},{"label":"D","text":"实现祖国完全统一"}],"answer":"B","answerText":"B","analysis":"毛泽东强调，关于正确处理人民内部矛盾的问题是社会主义国家政治生活的主题。这一论断的根本着眼点，在于调动一切积极因素，团结一切可以团结的力量，把全党的注意力转到社会主义建设上来。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"single","stem":"为我国实现工业化提供了根本的政治前提是","options":[{"label":"A","text":"中国共产党的成立"},{"label":"B","text":"新中国的成立"},{"label":"C","text":"改革开放"},{"label":"D","text":"中国特色社会主义道路"}],"answer":"B","answerText":"B","analysis":"中华人民共和国的成立，为我国国实现工业化提供了根本的政治前提。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"single","stem":"在《关于正确处理人民内部矛盾的问题》中，毛泽东明确提出了走中国工业化道路的问题，主要是指","options":[{"label":"A","text":"“以苏为师”还是“以苏为鉴”的问题"},{"label":"B","text":"重工业和轻工业、农业的发展关系问题"},{"label":"C","text":"正确处理敌我矛盾和人民内部矛盾"},{"label":"D","text":"在自力更生的基础上积极争取外援"}],"answer":"B","answerText":"B","analysis":"在《关于正确处理人民内部矛盾的问题》中，毛泽东明确提出了中国工业化道路的问题，主要是指重工业和轻工业、农业的发展关系问题，强调要走一条有别于苏联的中国工业化道路。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"single","stem":"社会主义建设道路初步探索时期，提出要建立“适合于我国情况和人民需要的社会主义的市场”的思想的是","options":[{"label":"A","text":"毛泽东"},{"label":"B","text":"刘少奇"},{"label":"C","text":"陈云"},{"label":"D","text":"邓小平"}],"answer":"C","answerText":"C","analysis":"走中国工业化道路，必须积极探索适合我国情况的经济体制和运行机制。毛泽东提出了发展商品生产、利用价值规律的思想，认为商品生产在社会主义条件下，还是一个不可缺少的、有利的工具，要有计划地大大地发展社会主义的商品生产。刘少奇提出了使社会主义经济既有计划性又有多样性和灵活性的主张，以及按经济办法管理经济的思想。陈云提出了要建立“适合于我国情况和人民需要的社会主义的市场”的思想。此外，毛泽东还主张企业要建立合理的规章制度和严格的责任制，要实行民主管理，实行干部参加劳动，工人参加管理，改革不合理的规章制度，工人群众、领导干部和技术人员三结合，即“两参一改三结合”。邓小平提出了关于整顿工业企业，改善和加强企业管理，实行职工代表大会制等思想。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"single","stem":"社会主义建设道路初步探索时期，提出发展商品生产、利用价值规律的思想的是","options":[{"label":"A","text":"毛泽东"},{"label":"B","text":"刘少奇"},{"label":"C","text":"陈云"},{"label":"D","text":"邓小平"}],"answer":"A","answerText":"A","analysis":"走中国工业化道路，必须积极探索适合我国情况的经济体制和运行机制。毛泽东提出了发展商品生产、利用价值规律的思想，认为商品生产在社会主义条件下，还是一个不可缺少的、有利的工具，要有计划地大大地发展社会主义的商品生产。刘少奇提出了使社会主义经济既有计划性又有多样性和灵活性的主张，以及按经济办法管理经济的思想。陈云提出了要建立“适合于我国情况和人民需要的社会主义的市场”的思想。此外，毛泽东还主张企业要建立合理的规章制度和严格的责任制，要实行民主管理，实行干部参加劳动，工人参加管理，改革不合理的规章制度，工人群众、领导干部和技术人员三结合，即“两参一改三结合”。邓小平提出了关于整顿工业企业，改善和加强企业管理，实行职工代表大会制等思想。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"single","stem":"下列理论成果，不属于社会主义建设道路初步探索时期提出的是","options":[{"label":"A","text":"“四个现代化”战略目标"},{"label":"B","text":"社会主义初级阶段"},{"label":"C","text":"祖国统一和外交工作"},{"label":"D","text":"走中国工业化道路"}],"answer":"B","answerText":"B","analysis":"社会主义初级阶段理论是十一届三中全会后形成的邓小平理论的内容之一。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"single","stem":"20世纪60年代初，周恩来将我们党提出的一系列和平解决台湾问题的思想、政策和主张归纳为","options":[{"label":"A","text":"“和为贵”"},{"label":"B","text":"“爱国一家”"},{"label":"C","text":"“爱国不分先后”"},{"label":"D","text":"“一纲四目”"}],"answer":"D","answerText":"D","analysis":"20世纪50年代中期，围绕台湾问题的国内外形势都发生了很大变化。1956年4月，毛泽东提出“和为贵”“爱国一家”“爱国不分先后”等政策主张。20世纪60年代初，周恩来将我们党提出的一系列和平解决台湾问题的思想、政策和主张归纳为“一纲四目”。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"multi","stem":"党在社会主义建设道路的初步探索中取得的重要理论成果包括","options":[{"label":"A","text":"调动一切积极因素为社会主义事业服务"},{"label":"B","text":"正确认识和处理社会主义社会矛盾"},{"label":"C","text":"走中国工业化道路"},{"label":"D","text":"走中国特色社会主义道路"}],"answer":"ABC","answerText":"ABC","analysis":"党在社会主义建设道路初步探索中形成了调动一切积极因素为社会主义事业服务、 正确认识和处理社会主义社会矛盾、 走中国工业化道路等重要思想。党的十二大开幕词中明确提出“走自己的路，建设有中国特色社会主义”。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"multi","stem":"调动一切积极因素为社会主义事业服务，必须","options":[{"label":"A","text":"坚持中国共产党的领导"},{"label":"B","text":"发展社会主义民主政治"},{"label":"C","text":"确保积极因素和消极因素不发生转化"},{"label":"D","text":"完全消灭社会矛盾"}],"answer":"AB","answerText":"AB","analysis":"充分调动一切积极因素，尽可能地克服消极因素，并且努力化消极因素为积极因素。调动一切积极因素为社会主义事业服务，必须坚持中国共产党的领导，必须发展社会主义民主政治。矛盾是普遍存在的，社会主义社会同样充满着矛盾，是不能完全消灭的。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"multi","stem":"1957年2月，毛泽东作了《关于正确处理人民内部矛盾的问题》的讲话，系统论述了社会主义社会矛盾的理论。毛泽东指出","options":[{"label":"A","text":"矛盾是普遍存在的，社会主义社会同样充满矛盾"},{"label":"B","text":"社会主义社会的基本矛盾仍然是生产关系和生产力之间、上层建筑和经济基础之间的矛盾，它同旧社会的基本矛盾性质是一样的"},{"label":"C","text":"社会主义社会的矛盾反映在政治上可以划分为敌我矛盾和人民内部矛盾这两类性质完全不同的矛盾，正确处理人民内部矛盾的问题是社会主义国家政治生活的主题"},{"label":"D","text":"社会主义社会的矛盾可以通过社会主义制度本身的自我调整和自我完善得到解决"}],"answer":"ACD","answerText":"ACD","analysis":"毛泽东指出：“社会主义社会的基本矛盾仍然是生产关系和生产力之间、上层建筑和经济基础之间的矛盾“，但它同以往社会的基本矛盾“具有根本不同的性质和情况”。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"multi","stem":"社会主义改造的任务完成以后，我国社会的基本矛盾是","options":[{"label":"A","text":"敌我矛盾"},{"label":"B","text":"人民内部矛盾"},{"label":"C","text":"生产力和生产关系的矛盾"},{"label":"D","text":"经济基础和上层建筑的矛盾"}],"answer":"CD","answerText":"CD","analysis":"关于社会主义社会的基本矛盾。毛泽东指出：“在社会主义社会中，基本的矛盾仍然是生产关系和生产力之间的矛盾，上层建筑和经济基础之间的矛盾。”","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"multi","stem":"社会主义建设道路初步探索时期，毛泽东关于社会主义两类不同性质的矛盾表述，正确的有","options":[{"label":"A","text":"可以划分为敌我矛盾和人民内部矛盾"},{"label":"B","text":"人民内部矛盾是非对抗性的矛盾，如果处理不当，也可能发生对抗"},{"label":"C","text":"用专政的方法解决敌我矛盾"},{"label":"D","text":"工人阶级和其他劳动者同民族资产阶级之间的矛盾属于敌我矛盾"}],"answer":"ABC","answerText":"ABC","analysis":"工人阶级和其他劳动者同民族资产阶级之间的矛盾属于人民内部矛盾。其它详见2023年版教材第99页。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"multi","stem":"我国社会主义改造完成后，根据毛泽东社会主义矛盾学说，属于人民内部矛盾的是","options":[{"label":"A","text":"工人、农民同知识分子之间的矛盾"},{"label":"B","text":"工人阶级和其他劳动者同民族资产阶级之间的矛盾"},{"label":"C","text":"人民同反抗社会主义主义革命的社会势力和社会集团的矛盾"},{"label":"D","text":"工农两个阶级之间的矛盾"}],"answer":"ABD","answerText":"ABD","analysis":"人民同反抗社会主义主义革命、敌视和破坏社会主义建设的社会势力和社会集团的矛盾，属于敌我矛盾。其它属于人民内部矛盾，详见2023年版教材第99页。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"multi","stem":"毛泽东关于社会主义发展阶段的思想，正确的有","options":[{"label":"A","text":"可能分为两个阶段，第一个阶段是社会主义初级阶段，第二个阶段是社会主义高级阶段"},{"label":"B","text":"可能分为两个阶段，第一个阶段是不发达的社会主义，第二个阶段是比较发达的社会主义"},{"label":"C","text":"后一阶段可能比前一阶段需要更长的时间"},{"label":"D","text":"经过后一阶段，到了物质产品、精神财富都极为丰富和人们的共产主义觉悟极大提高的时候，就可以进入共产主义社会了。"}],"answer":"BCD","answerText":"BCD","analysis":"在探索中国社会主义建设道路过程中，毛泽东提出：“社会主义这个阶段，又可能分为两个阶段，第一个阶段是不发达的社会主义，第二个阶段是比较发达的社会主义。后一阶段可能比前一阶段需要更长的时间。经过后一阶段，到了物质产品、精神财富都极为丰富和人们的共产主义觉悟极大提高的时候，就可以进入共产主义社会了。”","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"multi","stem":"下列关于“三线建设”，说法正确的有","options":[{"label":"A","text":"“三线建设”是20世纪60-70年代我国以加强国防为中心的战略大后方建设。"},{"label":"B","text":"表明我国经济建设的战略重点发生了向备战倾斜的重大转变。"},{"label":"C","text":"总目标是采取多快好省的方法，在纵深地区建立起一个工农业结合的、为国防和农业服务的比较完整的战略后方基地。"},{"label":"D","text":"目的是为了实现祖国完全统一。"}],"answer":"ABC","answerText":"ABC","analysis":"“三线建设”提出背景是20世纪60年代前期，国际形势出现新的动荡，美国对越南北方的侵略战争逐步扩大，苏联因大国沙文主义而把与中国的矛盾上升为冲突，我国周边形势日趋紧张。主要目的是加强国防建设。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"multi","stem":"20世纪70年代前期，毛泽东针对当时国际形势的变化逐渐形成了关于“三个世界划分”的战略思想。他认为","options":[{"label":"A","text":"以美国为首的西方发达资本主义国家属于第一世界"},{"label":"B","text":"苏美两个超级大国属于第一世界"},{"label":"C","text":"亚洲、非洲、拉丁美洲的广大发展中国家属于第三世界"},{"label":"D","text":"我们的主要任务是反对超级大国的霸权主义和战争威胁"}],"answer":"BCD","answerText":"BCD","analysis":"20世纪70年代前期，毛泽东针对当时国际形势的变化逐渐形成了关于“三个世界划分”的战略思想。他认为，苏美两个超级大国属于第一世界，苏美以外的西方发达国家和东欧国家属于第二世界，亚洲、非洲、拉丁美洲的广大发展中国家属于第三世界。我们的主要任务是反对超级大国的霸权主义和战争威胁，并宣布中国永远不称霸，要努力发展同第三世界各国和其他类型国家的友好合作关系，同时争取同包括美国在内的资本主义国家实现关系正常化。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"multi","stem":"根据形势的发展，毛泽东提出两个“中间地带”战略思想，下列说法正确的是","options":[{"label":"A","text":"亚洲、非洲、拉丁美洲是第一个中间地带"},{"label":"B","text":"欧洲、北美加拿大、大洋洲加上日本是第二个中间地带"},{"label":"C","text":"争取“中间地带”，发展同亚非拉国家的关系，成为当时中国对外政策的一个重要组成部分。"},{"label":"D","text":"两个“中间地带”都反对美国的控制，在东欧各国则发生反对苏联控制的问题。"}],"answer":"ABCD","answerText":"ABCD","analysis":"根据形势的发展，毛泽东提出两个“中间地带”战略思想：亚洲、非洲、拉丁美洲是第一个中间地带；欧洲、北美加拿大、大洋洲加上日本是第二个中间地带。这两部分都反对美国的控制，在东欧各国则发生反对苏联控制的问题。争取“中间地带”，发展同亚非拉国家的关系，成为当时中国对外政策的一个重要组成部分。","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"judge","stem":"社会主义建设道路初步探索时期，毛泽东提出了发展商品生产、利用价值规律的思想，认为商品生产在社会主义条件下，还是一个不可缺少的、有利的工具，要有计划地大大地发展社会主义的商品生产。","options":[],"answer":"√","answerText":"对","analysis":"参见2023年版教材103页","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"short","stem":"简述党在社会主义建设道路的初步探索中取得了哪些重要的理论成果？","options":[],"answer":null,"answerText":"社会主义建设道路初步探索时期取得的重要思想成果包括：调动一切积极因素为社会主义事业服务的思想；正确认识和处理社会主义社会矛盾的思想；走中国工业化道路的思想；初步探索的其他理论成果等。","analysis":"","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"short","stem":"如何认识党对社会主义建设道路初步探索的意义？","options":[],"answer":null,"answerText":"第一，巩固和发展了我国的社会主义制度； 第二，为开创中国特色社会主义提供了宝贵经验、理论准备、物质基础； 第三，丰富了科学社会主义的理论和实践。","analysis":"","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"short","stem":"党对社会主义建设道路的初步探索有哪些经验教训？","options":[],"answer":null,"answerText":"党对社会主义建设道路的初步探索，取得了巨大成就，积累了丰富的经验，同时也遭受严重挫折，造成了严重后果，留下了深刻的教训。 第一，必须把马克思主义与中国实际相结合，探索符合中国特点的社会主义建设道路。 第二，必须正确认识社会主义社会的主要矛盾和根本任务，集中力量发展生产力。 第三，必须从实际出发进行社会主义建设，建设规模和速度要和国力相适应，不能急于求成。 第四，必须发展社会主义民主，健全社会主义法制。 第五，必须坚持党的民主集中制和集体领导制度，加强执政党建设。 第六，必须坚持对外开放，借鉴和吸收人类文明成果建设社会主义，不能关起门来搞建设。 社会主义建设道路初步探索的正反两方面经验，为今天坚持和发展中国特色社会主义提供了重要借鉴。","analysis":"","chapter":"第四章 社会主义建设道路初步探索的理论成果 学习自测题与解析"},{"type":"single","stem":"中国特色社会主义理论体系不包括","options":[{"label":"A","text":"毛泽东思想"},{"label":"B","text":"邓小平理论"},{"label":"C","text":"“三个代表”重要思想"},{"label":"D","text":"习近平新时代中国特色社会主义思想"}],"answer":"A","answerText":"A","analysis":"参见2023年版教材第五章，以及导论“马克思主义中国化时代化理论成果及其关系。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"single","stem":"“三个代表”重要思想创造性地回答了","options":[{"label":"A","text":"什么是社会主义、怎样建设社会主义"},{"label":"B","text":"建设什么样的党、怎样建设党"},{"label":"C","text":"实现什么样的发展、怎样发展"},{"label":"D","text":"新时代坚持和发展什么样的中国特色社会主义、怎样坚持和发展什么样的中国特色社会主义"}],"answer":"B","answerText":"B","analysis":"以江泽民同志为主要代表的中国共产党人科学判断党的历史方位、深刻总结历史经验，……提出了一系列创新性观点，丰富和发展了党的理论路线方针政策，进一步回答了什么是社会主义、怎样建设社会主义的问题，创造性地回答了“建设什么样的党、怎样建设党”这一重大问题。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"single","stem":"邓小平理论的集大成之作是","options":[{"label":"A","text":"1982年党的十二大上邓小平致开幕词"},{"label":"B","text":"党的十三大报告"},{"label":"C","text":"党的十四大报告"},{"label":"D","text":"邓小平南方谈话"}],"answer":"D","answerText":"D","analysis":"南方谈话是邓小平理论的集大成之作，从理论上深刻地回答了当时困扰和束缚人们思想的一系列重大问题，推动改革开放和社会主义现代化建设进入新阶段，邓小平理论也逐步走向成熟。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"single","stem":"正式提出“邓小平理论”这一概念是在","options":[{"label":"A","text":"1987年召开的党的十三大"},{"label":"B","text":"1992年召开的党的十四大"},{"label":"C","text":"1997年召开的党的十五大"},{"label":"D","text":"2002年召开的党的十六大"}],"answer":"C","answerText":"C","analysis":"1997年召开的党的十五大正式提出，“邓小平理论”这一概念，深刻阐述了邓小平理论的历史地位和指导意义，进一步论述了邓小平对这一理论的创立作出的独创性贡献。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"single","stem":"把邓小平理论同马克思列宁主义、毛泽东思想一起，确立为党的指导思想并写入党章是在","options":[{"label":"A","text":"1987年召开的党的十三大"},{"label":"B","text":"1992年召开的党的十四大"},{"label":"C","text":"1997年召开的党的十五大"},{"label":"D","text":"2002年召开的党的十六大"}],"answer":"C","answerText":"C","analysis":"党的十五大郑重地把邓小平理论同马克思列宁主义、毛泽东思想一起，确立为党的指导思想并写入党章。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"single","stem":"正式将邓小平理论载入宪法是在","options":[{"label":"A","text":"1993年宪法修正案"},{"label":"B","text":"1999年宪法修正案"},{"label":"C","text":"1992年召开的党的十四大"},{"label":"D","text":"1997年召开的党的十五大"}],"answer":"B","answerText":"B","analysis":"1999年的宪法修正案正式将邓小平理论载入宪法","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"single","stem":"江泽民首次对“三个代表”进行了比较全面的阐述是在","options":[{"label":"A","text":"2000年2月25日在广东考察工作时"},{"label":"B","text":"2000年5月14日在江苏、浙江、上海党建工作座谈会上"},{"label":"C","text":"2000年6月9日在全国党校工作会议上"},{"label":"D","text":"2000年6月28日在中央思想政治工作会议上"}],"answer":"A","answerText":"A","analysis":"2000年2月25日，江泽民在广东考察工作时，从全面总结党的历史经验和如何适应新形势新任务的要求出发，首次对“三个代表”进行了比较全面的阐述","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"single","stem":"江泽民全面阐述“三个代表”重要思想的科学内涵和基本内容是在","options":[{"label":"A","text":"2000年10月党的十五届五中全会上"},{"label":"B","text":"2001年7月1日庆祝中国共产党成立八十周年大会上"},{"label":"C","text":"2002年5月在中共中央党校省部级干部进修班毕业典礼上"},{"label":"D","text":"2002年11月党的十六大上"}],"answer":"B","answerText":"B","analysis":"2001年7月1日， 江泽民在庆祝中国共产党成立八十周年大会上的讲话中全面阐述了“三个代表” 重要思想的科学内涵和基本内容。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"single","stem":"将“三个代表”重要思想确立为党必须长期坚持的指导思想，并写入党章是在","options":[{"label":"A","text":"1997年党的十五大"},{"label":"B","text":"2002年党的十六大"},{"label":"C","text":"2007年党的十七大"},{"label":"D","text":"2012年党的十八大"}],"answer":"B","answerText":"B","analysis":"2002年11月，党的十六大全面阐述了“三个代表”重要思想形成的时代背景、历史地位、精神实质和指导意义，将“三个代表”重要思想同马克思列宁主义、毛泽东思想和邓小平理论一道确立为党必须长期坚持的指导思想，并写入党章，实现了我们党指导思想的又一次与时俱进。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"single","stem":"党的文件中第一次提出科学发展观是在","options":[{"label":"A","text":"2003年7月胡锦涛在全国防治非典工作会议上的讲话"},{"label":"B","text":"2003年10月党的十六届三中全会通过的《中共中央关于完善社会主义市场经济体制若干问题的决定》"},{"label":"C","text":"2004年3月胡锦涛在中央人口资源环境座谈会上发表重要讲话"},{"label":"D","text":"2007年党的十七大报告"}],"answer":"B","answerText":"B","analysis":"2003年10月党的十六届三中全会通过的《中共中央关于完善社会主义市场经济体制若干问题的决定》，这是我们党的文件中第一次提出科学发展观。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"single","stem":"把科学发展观写入党章是在","options":[{"label":"A","text":"2002年党的十六大"},{"label":"B","text":"2007年党的十七大"},{"label":"C","text":"2012年党的十八大"},{"label":"D","text":"2017年党的十九大"}],"answer":"B","answerText":"B","analysis":"2007年，党的十七大对科学发展观的理论定位、理论依据、理论内涵作了全面阐述，把科学发展观写入党章，科学发展观进一步走向成熟。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"single","stem":"把习近平新时代中国特色社会主义思想确立为党必须长期坚持的指导思想并庄严地写入党章，实现了党的指导思想的与时俱进是在","options":[{"label":"A","text":"2012年党的十八大"},{"label":"B","text":"2017年党的十九大"},{"label":"C","text":"2021年党的十九届六中全会"},{"label":"D","text":"2022年党的二十大"}],"answer":"B","answerText":"B","analysis":"2017年，党的十九大把习近平新时代中国特色社会主义思想确立为党必须长期坚持的指导思想并庄严地写入党章，实现了党的指导思想的与时俱进。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"single","stem":"郑重地把习近平新时代中国特色社会主义思想载入宪法是在","options":[{"label":"A","text":"2017年党的十九大"},{"label":"B","text":"2018年宪法修正案"},{"label":"C","text":"2021年党的十九届六中全会"},{"label":"D","text":"2022年党的二十大"}],"answer":"B","answerText":"B","analysis":"2018年，十三届全国人大一次会议通过的宪法修正案，郑重地把习近平新时代中国特色社会主义思想载入宪法，实现了国家指导思想的与时俱进。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"single","stem":"我们党第一次对中国特色社会主义理论进行系统概括是在","options":[{"label":"A","text":"1987年党的十三大报告"},{"label":"B","text":"1992年党的十四大报告"},{"label":"C","text":"1997年党的十五大报告"},{"label":"D","text":"2002年党的十六大报告"}],"answer":"A","answerText":"A","analysis":"党的十三大报告明确指出：……这是我们党第一次对中国特色社会主义理论进行系统概括，也标志着邓小平理论轮廓的形成。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"single","stem":"在党的重要文件中首次提出“中国特色社会主义理论体系”的科学概念是在","options":[{"label":"A","text":"2002年党的十六大"},{"label":"B","text":"2007年党的十七大"},{"label":"C","text":"2012年党的十八大"},{"label":"D","text":"2017年党的十九大"}],"answer":"B","answerText":"B","analysis":"2007年党的十七大提出“中国特色社会主义理论体系”的科学概念。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"multi","stem":"中国特色社会主义理论体系包括","options":[{"label":"A","text":"邓小平理论"},{"label":"B","text":"“三个代表”重要思想"},{"label":"C","text":"科学发展观"},{"label":"D","text":"习近平新时代中国特色社会主义思想"}],"answer":"ABCD","answerText":"ABCD","analysis":"参见2023年版教材第五章，以及导论“马克思主义中国化时代化理论成果及其关系。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"multi","stem":"20世纪70年代，整个世界发生着大变动大调整，这种变动调整的剧烈和深刻程度远远超出了人们的预料。最显著的变化，就是","options":[{"label":"A","text":"和平与发展成为时代主题"},{"label":"B","text":"世界多极化和经济全球化深入发展"},{"label":"C","text":"战争与革命仍然是时代主题"},{"label":"D","text":"综合国力竞争日趋激烈"}],"answer":"ABD","answerText":"ABD","analysis":"20世纪70年代，整个世界发生着大变动大调整，这种变动调整的剧烈和深刻程度远远超出了人们的预料。最显著的变化，就是和平与发展成为时代主题，世界多极化和经济全球化深入发展，综合国力竞争日趋激烈。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"multi","stem":"20世纪80年代末90年代初，中国特色社会主义理论体系形成发展面临的国际背景包括","options":[{"label":"A","text":"美苏两极依旧长期持久地进行激烈对抗"},{"label":"B","text":"和平与发展仍然是时代的主题，世界多极化仍然在曲折中获得发展"},{"label":"C","text":"经济全球化浪潮正在蓬勃发展"},{"label":"D","text":"科技进步日新月异"}],"answer":"BCD","answerText":"BCD","analysis":"1991年苏联解体，美苏两极对抗的“冷战”国际格局结束。所以A错。其它BCD项根据2023年版教材120页内容，正确。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"multi","stem":"习近平新时代中国特色社会主义思想科学回答的重大时代课题包括","options":[{"label":"A","text":"新时代坚持和发展什么样的中国特色社会主义、怎样坚持和发展什么样的中国特色社会主义"},{"label":"B","text":"建设什么样的社会主义现代化强国、怎样建设社会主义现代化强国"},{"label":"C","text":"实现什么样的发展、怎样发展"},{"label":"D","text":"建设什么样的长期执政的马克思主义政党、怎样建设长期执政的马克思主义政党"}],"answer":"ABD","answerText":"ABD","analysis":"以习近平同志为核心的党中央，准确把握中国特色社会主义进入新时代这一我国发展新的历史方位，深刻总结并充分运用党成立以来的历史经验，从新的实际出发，深邃思考和分析关系新时代党和国家事业发展的一系列重大理论和实践问题，科学回答新时代坚持和发展什么样的中国特色社会主义、怎样坚持和发展中国特色社会主义，建设什么样的社会主义现代化强国、怎样建设社会主义现代化强国，建设什么样的长期执政的马克思主义政党、怎样建设长期执政的马克思主义政党等重大时代课题，为全面建设社会主义现代化国家、实现中华民族伟大复兴中国梦提供了行动指南。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"multi","stem":"下列属于邓小平南方谈话中提出的重要论断的有","options":[{"label":"A","text":"关于社会主义经济上有计划商品经济的观点"},{"label":"B","text":"革命是解放生产力、改革也是解放生产力"},{"label":"C","text":"“三个有利于”标准"},{"label":"D","text":"社会主义可以搞市场经济"}],"answer":"BCD","answerText":"BCD","analysis":"1992年，针对人们思想中普遍存在的疑虑，邓小平南方谈话重申了深化改革、加速发展的必要性和重要性，并从中国实际出发，站在时代的高度，深刻地总结了十多年改革开放的经验教训，在一系列重大的理论和实践问题上，提出了一系列重要论断，如社会主义的本质是解放生产力，发展生产力，消灭剥削，消除两极分化，最终达到共同富裕；“三个有利于”标准；社会主义可以搞市场经济；革命是解放生产力，改革也是解放生产力；不坚持社会主义，不改革开放，不发展经济，不改善人民生活，就没有出路；改革开放胆子要大一些，敢于试验，看准了的，就大胆地试，大胆地闯；要提倡科学，靠科学才有希望；要坚持两手抓，一手抓改革开放，一手抓打击各种犯罪活动，这两只手都要硬。所以BCD正确。A项属于党的十三大报告中的主要观点。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"judge","stem":"1982年邓小平在党的十二大开幕词中明确提出：走自己的路，建设有中国特色的社会主义。","options":[],"answer":"√","answerText":"对","analysis":"略。详见2023年版教材135页","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"judge","stem":"改革开放和社会主义现代化建设新时期，党面临的主要任务是，继续探索中国建设社会主义的正确道路， 解放和发展社会生产力，使人民摆脱贫困、尽快富裕起来，为实现中华民族伟大复兴提供充满新的活力的体制保证和快速发展的物质条件.","options":[],"answer":"√","answerText":"对","analysis":"略。详见2023年版教材129页","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"judge","stem":"毛泽东思想是中国特色社会主义理论体系重要组成部分。","options":[],"answer":"×","answerText":"错","analysis":"中国特色社会主义理论体系包括改革开放以来我们党在实践中相继形成的邓小平理论、“三个代表”重要思想、科学发展观和习近平新时代中国特色社会主义思想。其中不包含毛泽东思想。","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"short","stem":"中国特色社会主义理论体系包括哪些重大理论成果？","options":[],"answer":null,"answerText":"中国特色社会主义理论体系包括改革开放以来我们党在实践中相继形成的邓小平理论、“三个代表”重要思想、科学发展观和习近平新时代中国特色社会主义思想。","analysis":"","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"short","stem":"概述邓小平理论、“三个代表”重要思想、科学发展观的主要内容","options":[],"answer":null,"answerText":"邓小平理论的主要内容包括：（1）社会主义初级阶段理论和党的基本路线；（2）社会主义根本任务和发展战略理论；（3）社会主义改革开放和社会主义市场经济理论；（4）“两手抓，两手都要硬”；（5）“一国两制”与祖国统一；（6）中国特色社会主义外交和国际战略；（7）党的建设理论 “三个代表”重要思想的主要内容：（1）发展是党执政兴国的第一要务；（2）建设社会主义市场经济体制；（3）全面建设小康社会；（4）建设社会主义政治文明；（5）实施“引进来”和“走出去”相结合的对外开放战略；（6）推进党的建设新的伟大工程。 科学发展观的主要内容：（1）必须加快转变经济发展方式；（2）发展社会主义民主政治；（3）推进社会主义文化强国建设；（4）构建社会主义和谐社会；（5）推进生态文明建设；（6）全面提高党的建设科学化水平。","analysis":"","chapter":"第五章  中国特色社会主义理论体系的形成发展 学习自测题与解析"},{"type":"single","stem":"邓小平理论首要的基本的理论问题是","options":[{"label":"A","text":"什么是社会主义，怎样建设社会主义"},{"label":"B","text":"建设什么样的党、怎样建设党"},{"label":"C","text":"实现什么样的发展、怎样发展"},{"label":"D","text":"新时代坚持和发展什么样的中国特色社会主义、怎样坚持和发展什么样的中国特色社会主义"}],"answer":"A","answerText":"A","analysis":"邓小平指出：“我们建设社会主义的方向是完全正确的，但什么叫社会主义，怎样建设社会主义，还在摸索之中”，并反复强调必须首先搞清楚这个问题（2023年版教材第150页）。以邓小平同志为主要代表的中国共产党人，团结带领全党全国各族人民，深刻总结新中国成立以来正反两方面经验，围绕什么是社会主义，怎样建设社会主义这一根本问题，借鉴世界社会主义历史经验，创立了邓小平理论（2023年版教材第7页）。","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"single","stem":"邓小平理论的精髓是","options":[{"label":"A","text":"实事求是"},{"label":"B","text":"解放思想、实事求是"},{"label":"C","text":"解放思想、实事求是、与时俱进"},{"label":"D","text":"解放思想、实事求是、与时俱进、求真务实"}],"answer":"B","answerText":"B","analysis":"所谓精髓，对于理论而言，指的是能使这一理论得以形成和发展并贯穿始终，同时又体现在这一理论中最本质的东西。解放思想、实事求是，是邓小平理论的精髓。","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"single","stem":"下列（ ）是开辟新时期新道路的宣言书，标志着党重新确立了马克思主义的思想路线、政治路线和组织路线。","options":[{"label":"A","text":"《实践是检验真理的唯一标准》的发表"},{"label":"B","text":"邓小平发表《解放思想，实事求是，团结一致向前看》的重要讲话"},{"label":"C","text":"《中国共产党第十一届中央委员会第三次全体会议公报》"},{"label":"D","text":"邓小平南方谈话"}],"answer":"B","answerText":"B","analysis":"邓小平在1978年中央工作会议上发表了《解放思想，实事求是，团结一致向前看》的重要讲话，这实际上是党的十一届三中全会的主题报告，是开辟新时期新道路的宣言书，标志着党重新确立了马克思主义的思想路线、政治路线和组织路线。","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"single","stem":"系统地阐述了社会主义初级阶段的科学内涵是在","options":[{"label":"A","text":"党的十一届三中全会"},{"label":"B","text":"党的十二大"},{"label":"C","text":"党的十三大"},{"label":"D","text":"党的十四大"}],"answer":"C","answerText":"C","analysis":"党的十三大系统地阐述了社会主义初级阶段的科学内涵。","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"single","stem":"邓小平对社会主义本质的概括中，属于从生产关系角度认识和把握社会主义本质的是","options":[{"label":"A","text":"解放生产力"},{"label":"B","text":"发展生产力"},{"label":"C","text":"消灭剥削，消除两级分化"},{"label":"D","text":"最终达到共同富裕"}],"answer":"C","answerText":"C","analysis":"邓小平对社会主义本质的概括中，“解放生产力，发展生产力”是从社会主义社会的生产力角度认识和把握社会主义本质；“消灭剥削，消除两级分化”属于从生产关系角度认识和把握社会主义本质；“最终达到共同富裕”是从发展目标角度认识和把握社会主义本质。","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"single","stem":"提出党在社会主义初级阶段的基本路线是在","options":[{"label":"A","text":"党的十一届三中全会"},{"label":"B","text":"党的十二大"},{"label":"C","text":"党的十三大"},{"label":"D","text":"党的十四大"}],"answer":"C","answerText":"C","analysis":"党的十三大从我国社会主义初级阶段的基本国情出发，在科学认识我国社会主要矛盾的基础上，提出了党在社会主义初级阶段的基本路线：“领导和团结全国各族人民，以经济建设为中心，坚持四项基本原则，坚持改革开放，自力更生，艰苦创业，为把我国建设成为富强、民主、文明的社会主义现代化国家而奋斗。”","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"single","stem":"根据邓小平理论，社会主义的根本任务是","options":[{"label":"A","text":"解放生产力"},{"label":"B","text":"发展生产力"},{"label":"C","text":"消灭剥削，消除两极分化"},{"label":"D","text":"最终实现共同富裕"}],"answer":"B","answerText":"B","analysis":"社会主义的根本任务是发展生产力。","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"single","stem":"党把邓小平提出的“小康社会”思想和“三步走”的发展战略构想确定下来的是","options":[{"label":"A","text":"党的十一届三中全会"},{"label":"B","text":"党的十二大"},{"label":"C","text":"党的十三大"},{"label":"D","text":"党的十四大"}],"answer":"C","answerText":"C","analysis":"党的十三大把邓小平提出的“小康社会”思想和“三步走”的发展战略构想确定下来。","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"single","stem":"邓小平理论中分三步走基本实现现代化的发展战略，第三步战略目标是","options":[{"label":"A","text":"到21世纪中叶，人均国民生产总值达到中等发达国家水平，人民生活比较富裕，基本实现现代化。然后，在这个基础上继续前进"},{"label":"B","text":"把我国建设成为富强、民主、文明的社会主义现代化国家"},{"label":"C","text":"把我国建设成为富强、民主、文明、和谐的社会主义现代化国家"},{"label":"D","text":"把我国建设成为富强、民主、文明、和谐、美丽的社会主义现代化强国"}],"answer":"A","answerText":"A","analysis":"分三步走基本实现现代化的发展战略，第三步战略目标是：到21世纪中叶，人均国民生产总值达到中等发达国家水平，人民生活比较富裕，基本实现现代化。然后，在这个基础上继续前进","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"multi","stem":"邓小平理论的精髓中，解放思想通常包括两种情况","options":[{"label":"A","text":"对原先的认识进行再认识，这其中既有对原先认识中那些正确部分的坚持，也有对原先认识中那些错误部分的纠正"},{"label":"B","text":"解放思想、实事求是，一切从社会主义初级阶段的实际出发"},{"label":"C","text":"解放思想、实事求是，破除了僵化的社会主义模式观念，坚持走自己的路。"},{"label":"D","text":"在研究新情况、解决新问题、总结新经验的基础上，形成新的正确认识"}],"answer":"AD","answerText":"AD","analysis":"解放思想通常包括两种情况：一是对原先的认识进行再认识，这其中既有对原先认识中那些正确部分的坚持，也有对原先认识中那些错误部分的纠正；二是在研究新情况、解决新问题、总结新经验的基础上，形成新的正确认识。","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"multi","stem":"党的十三大系统地阐述了社会主义初级阶段的科学内涵，阐明了社会主义初级阶段这个论断，包括两层含义","options":[{"label":"A","text":"我国社会已经是社会主义社会。我们必须坚持而不能离开社会主义"},{"label":"B","text":"我国的社会主义社会还处在初级阶段"},{"label":"C","text":"社会主义初级阶段是任何社会主义国家都不可逾越的必经阶段"},{"label":"D","text":"社会主义初级阶段和共产主义的初级阶段是同一个阶段"}],"answer":"AB","answerText":"AB","analysis":"党的十三大系统地阐述了社会主义初级阶段的科学内涵。首先，阐明了社会主义初级阶段这个论断包括两层含义：第一，我国社会已经是社会主义社会。我们必须坚持而不能离开社会主义。第二，我国的社会主义社会还处在初级阶段。我们必须从这个实际出发，而不能超越这个阶段。第一层含义阐明了初级阶段的社会性质，第二层含义阐明了我国社会主义社会的发展程度，两层含义不可分割，必须全面把握。只有把社会主义社会的性质同它的发展程度有机地统一起来，才能够深刻地理解和把握我国的基本国情。","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"multi","stem":"根据邓小平对社会主义本质的概括，实现共同富裕要","options":[{"label":"A","text":"以社会主义公有制为根本保证，坚持公有制为主体"},{"label":"B","text":"以社会主义市场经济为根本保证，坚持私有制为根本"},{"label":"C","text":"以消灭剥削、消除两极分化为前提条件"},{"label":"D","text":"以一手抓物质文明、一手抓精神文明为前提条件"}],"answer":"AC","answerText":"AC","analysis":"实现共同富裕要以坚持公有制为根本保证，坚持公有制为主体，要以消灭剥削、消除两极分化为前提条件。","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"multi","stem":"党在社会主义初级阶段的基本路线中，（ ）是实现奋斗目标的基本途径。","options":[{"label":"A","text":"领导和团结全国各族人民"},{"label":"B","text":"以经济建设为中心"},{"label":"C","text":"坚持四项基本原则"},{"label":"D","text":"坚持改革开放"}],"answer":"BCD","answerText":"BCD","analysis":"“以经济建设为中心，坚持四项基本原则，坚持改革开放”是实现奋斗目标的基本途径。其中，“以经济建设为中心”回答了社会主义的根本任务问题，“坚持四项基本原则”回答了解放和发展生产力的政治保证问题，“坚持改革开放”回答了社会主义的发展动力和外部条件问题。它们是一个整体，集中体现了我国社会主义现代化建设的战略布局，揭示了中国特色社会主义的客观规律和发展道路。","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"multi","stem":"关于中国农业的长远发展战略，邓小平提出了两个飞跃的思想，具体是指","options":[{"label":"A","text":"第一个飞跃是由传统农业转变为现代农业"},{"label":"B","text":"第一个飞跃，是废除人民公社，实行家庭联产承包为主的责任制"},{"label":"C","text":"第二个飞跃是由现代农业转变为智慧农业"},{"label":"D","text":"第二个飞跃，是适应科学种田和生产社会化的需要，发展适度规模经营，发展集体经济"}],"answer":"BC","answerText":"BC","analysis":"关于中国农业的长远发展战略，邓小平提出了两个飞跃的思想。“第一个飞跃，是废除人民公社，实行家庭联产承包为主的责任制。这是一个很大的前进，要长期坚持不变。第二个飞跃，是适应科学种田和生产社会化的需要，发展适度规模经营，发展集体经济。这是又一个很大的前进，当然这是很长的过程。”","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"multi","stem":"邓小平的社会主义市场经济理论具有丰富的内涵，包括","options":[{"label":"A","text":"计划经济和市场经济不是划分社会制度的标志，计划经济不等于社会主义，市场经济也不等于资本主义"},{"label":"B","text":"计划和市场都是经济手段，对经济活动的调节各有优劣，社会主义实行市场经济是要把两者优势结合起来"},{"label":"C","text":"市场经济作为资源配置手段本身不具有制度属性，可以和不同的社会制度结合，从而表现出不同的性质"},{"label":"D","text":"社会主义市场经济是以私有制为根本特征的经济"}],"answer":"ABC","answerText":"ABC","analysis":"邓小平的社会主义市场经济理论具有丰富的内涵：一是计划经济和市场经济不是划分社会制度的标志，计划经济不等于社会主义，市场经济也不等于资本主义；二是计划和市场都是经济手段，对经济活动的调节各有优劣，社会主义实行市场经济是要把两者优势结合起来；三是市场经济作为资源配置手段本身不具有制度属性，可以和不同的社会制度结合，从而表现出不同的性质。坚持社会主义制度与市场经济的结合，是社会主义市场经济的特色所在、优势所在。","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"multi","stem":"下列属于邓小平“两手抓，两手都要硬”理论的有","options":[{"label":"A","text":"一手抓物质文明，一手抓精神文明"},{"label":"B","text":"一手抓建设，一手抓法制"},{"label":"C","text":"一手抓市场经济，一手抓计划经济"},{"label":"D","text":"一手抓改革开放，一手抓惩治腐败"}],"answer":"ABD","answerText":"ABD","analysis":"邓小平“两手抓，两手都要硬”包括“一手抓物质文明，一手抓精神文明”、“一手抓建设，一手抓法制”、“一手抓改革开放，一手抓惩治腐败”。","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"multi","stem":"邓小平提出“一国两制”的构想提出后，中国政府成功解决了历史遗留的","options":[{"label":"A","text":"台湾问题"},{"label":"B","text":"香港问题"},{"label":"C","text":"澳门问题"},{"label":"D","text":"南海问题"}],"answer":"BC","answerText":"BC","analysis":"“一国两制”提出后，中国政府成功解决了历史遗留的香港和澳门问题，相继恢复对香港、澳门行使主权，洗雪了中华民族的百年耻辱。","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"multi","stem":"邓小平对时代主题的判断，其基本点包括","options":[{"label":"A","text":"世界大战在一个相当长的时期内可以避免，我们有可能争取较长时期的和平环境"},{"label":"B","text":"从经济角度来说，和平与发展是当今世界两大带有全球性的战略问题，是东西方之间、发达国家与发展中国家之间矛盾全局的集中体现"},{"label":"C","text":"和平与发展是相辅相成的，世界和平是促进各国共同发展的前提条件，各国的共同发展则是保持世界和平的重要基础"},{"label":"D","text":"和平与发展成为时代主题，并不意味着这两个问题已经解决。"}],"answer":"ABCD","answerText":"ABCD","analysis":"邓小平对时代主题的判断，其基本点是：第一，世界大战在一个相当长的时期内可以避免，我们有可能争取较长时期的和平环境；第二，从经济角度来说，和平与发展是当今世界两大带有全球性的战略问题，是东西方之间、发达国家与发展中国家之间矛盾全局的集中体现；第三，和平与发展是相辅相成的，世界和平是促进各国共同发展的前提条件，各国的共同发展则是保持世界和平的重要基础；第四，和平与发展成为时代主题，并不意味着这两个问题已经解决。要清醒地看到，当今世界和平与发展这两大问题一个都没有得到解决，还需要各国人民长期不懈地共同努力。","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"multi","stem":"1989年以后，国际局势风云变幻，世界社会主义事业出现严重曲折。 邓小平纵观全局，高瞻远瞩，对错综复杂的国际形势作出了精辟的判断，对我国对外关系提出了重要的指导方针。邓小平指出：“对于国际局势，概括起来就是三句话","options":[{"label":"A","text":"冷静观察"},{"label":"B","text":"稳住阵脚"},{"label":"C","text":"韬光养晦"},{"label":"D","text":"沉着应付"}],"answer":"ABD","answerText":"ABD","analysis":"1989年以后，国际局势风云变幻，世界社会主义事业出现严重曲折。 邓小平纵观全局，高瞻远瞩，对错综复杂的国际形势作出了精辟的判断，对我国对外关系提出了重要的指导方针。邓小平指出：“对于国际局势，概括起来就是三句话：第一句话，冷静观察；第二句话，稳住阵脚；第三句话，沉着应付。不要急，也急不得。要冷静、冷静、再冷静，埋头实干，做好一件事，我们自己的事。”1990年7月，邓小平还指出：“去年以来一些国家对中国实行制裁。我认为，第一，他们没有资格制裁中国； 第二，实践证明中国有抵抗制裁的能力。”“中国永远不会接受别人干涉内政。”","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"judge","stem":"社会主义的根本任务是解放生产力","options":[],"answer":"×","answerText":"错","analysis":"社会主义的根本任务是发展生产力。","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"short","stem":"如何理解邓小平理论首要的基本的理论问题？","options":[],"answer":null,"answerText":"什么是社会主义、怎样建设社会主义是邓小平理论要回答的首要的基本的理论问题。他根据马克思主义基本原理及社会主义建设和改革开放的实践，经过深邃思考、不懈探索，科学地、 精辟地、创造性地揭示了社会主义本质。指出：“社会主义的本质，是解放生产力，发展生产力，消灭剥削，消除两极分化， 最终达到共同富裕。”","analysis":"","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"short","stem":"如何把握邓小平理论的主要内容？","options":[],"answer":null,"answerText":"邓小平理论在社会主义发展道路、发展阶段、根本任务、发展动力、外部条件、政治保证、战略步骤、领导力量和依靠力量、祖国统一等重大问题上，形成了一系列相互联系的基本观点，构成了科学的理论体系。主要内容包括： （1）社会主义初级阶段理论和党的基本路线 （2）社会主义根本任务和发展战略理论 （3）社会主义改革开放和社会主义市场经济理论 （4）“两手抓，两手都要硬” （5）“一国两制”与祖国统一 （6）中国特色社会主义外交和国际战略 （7）党的建设理论 邓小平理论内涵丰富， 除以上这些主要创新成果外，还有许多丰富和深刻的思想。","analysis":"","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"short","stem":"如何认识邓小平理论的历史地位？","options":[],"answer":null,"answerText":"（1）邓小平理论是对马克思列宁主义、毛泽东思想在新的历史条件下的继承和发展； （2）是中国特色社会主义理论体系的开篇之作； （3）是改革开放和社会主义现代化建设的科学指南。","analysis":"","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"material","stem":"材料1：1985年3月28日，邓小平在会见日本自由民主党副总裁二阶堂进时指出：“现在我们正在做的改革这件事是够大胆的。但是，如果我们不这样做，前进就困难了。改革是中国的第二次革命。这是一件很重要的必须做的事，尽管是有风险的事。” -----摘自《邓小平文选》第三卷，人民出版社1993年版，第113页。 材料2：邓小平同志认为，“社会主义的优越性归根到底要体现在它的生产力比资本主义发展得更快一些、更高一些”。改革就是“为了扫除发展社会生产力的障碍，使中国摆脱贫穷落后的状态”。他强调：“革命是解放生产力，改革也是解放生产力。”“过去，只讲在社会主义条件下发展生产力，没有讲还要通过改革解放生产力，不完全。应该把解放生产力和发展生产力两个讲全了。” -----摘自曲青山《邓小平改革思想及其时代价值》，2024年9月1日，求是网。 材料2：说市场经济只存在于资本主义社会，只有资本主义的市场经济，这肯定是不正确的。社会主义为什么不可以搞市场经济，这个不能说是资本主义。我们是计划经济为主，也结合市场经济，但这是社会主义的市场经济。……市场经济不能说只是资本主义的。……社会主义也可以搞市场经济。 -----摘自《邓小平文选》第二卷，人民出版社1994年版，第236页。 请回答： 1.如何把握邓小平提出的“改革是中国的第二次革命”？ 2.邓小平社会主义市场经济理论的内涵是什么？","options":[],"answer":null,"answerText":"第一、邓小平把我国的改革称为革命，是就其起着解放生产力的作用这个意义上说的。改革“同过去的革命一样，也是为了扫除发展社会生产力的障碍，使中国摆脱贫穷落后的状态。从这个意义上说，改革也可以叫革命性的变革”。 第二、把改革称为革命，还可以从它引起社会变革的广度和深度来理解。改革虽然不是对社会基本制度的根本性变革，不可能也不需要采取阶级斗争和暴力革命的激烈方式。但它也不是简单的修修补补，不是原有经济体制的细枝末节的修补，而是对原有经济体制的根本性变革，是新的探索和制度的创新。从广度上来讲，改革要解放生产力，就必须扫除阻碍生产力发展的所有障碍，改革是全面的改革。从深度来看，改革是重新调整社会各方面利益关系的过程，它必然会涉及到国家、集体和个人等方方面面的利益，必然给经济生活、社会生活以及人们的思想方法、工作方式和生活方式等各个方面带来一系列的深刻变化。 第三、把改革称为中国的第二次革命，是相对于我国的新民主主义革命和社会主义革命而言的。改革是在中国共产党领导新民主主义革命和社会主义革命取得胜利、建立社会主义基本制度的基础上进行的，改革是社会主义制度的自我和发展。 （2）邓小平社会主义市场经济理论的内涵是什么？ 一是计划经济和市场经济不是划分社会制度的标志，计划经济不等于社会主义，市场经济也不等于资本主义； 二是计划和市场都是经济手段，对经济活动的调节各有优劣，社会主义实行市场经济是要把两者优势结合起来； 三是市场经济作为资源配置手段本身不具有制度属性，可以和不同的社会制度结合，从而表现出不同的性质。坚持社会主义制度与市场经济的结合，是社会主义市场经济的特色所在、优势所在。","analysis":"","chapter":"第六章 邓小平理论  学习自测题与解析"},{"type":"single","stem":"根据“三个代表”重要思想，生产力各要素中，最活跃的因素是","options":[{"label":"A","text":"劳动资料"},{"label":"B","text":"劳动对象"},{"label":"C","text":"人"},{"label":"D","text":"人与人之间结成的社会关系"}],"answer":"C","answerText":"C","analysis":"人是生产力中最活跃的因素。","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"single","stem":"发展生产力的决定因素是","options":[{"label":"A","text":"劳动资料"},{"label":"B","text":"劳动对象"},{"label":"C","text":"科技进步和创新"},{"label":"D","text":"劳动者"}],"answer":"C","answerText":"C","analysis":"科技进步和创新是发展生产力的决定因素。","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"single","stem":"发展先进文化的重要内容和中心环节是","options":[{"label":"A","text":"弘扬民族精神"},{"label":"B","text":"加强社会主义思想道德建设"},{"label":"C","text":"做好思想政治工作"},{"label":"D","text":"教育"}],"answer":"B","answerText":"B","analysis":"弘扬民族精神是发展先进文化极为重要的任务。加强社会主义思想道德建设是发展先进文化的重要内容和中心环节。做好思想政治工作是发展先进文化的重要任务。教育是发展先进文化、建设物质文明和精神文明的基础工程。","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"single","stem":"（）是经济工作和其它一切工作的生命线，是我们党和社会主义国家的重要政治优势。","options":[{"label":"A","text":"经济工作"},{"label":"B","text":"意识形态工作"},{"label":"C","text":"思想政治工作"},{"label":"D","text":"群众路线"}],"answer":"C","answerText":"C","analysis":"思想政治工作是经济工作和其它一切工作的生命线，是我们党和社会主义国家的重要政治优势。","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"single","stem":"根据“三个代表”重要思想，中国特色社会主义是靠（）来不断巩固和推进的。社会主义要强大，体现优越性，关键在","options":[{"label":"A","text":"发展，改革"},{"label":"B","text":"改革，发展"},{"label":"C","text":"发展，发展"},{"label":"D","text":"改革，改革"}],"answer":"C","answerText":"C","analysis":"中国特色社会主义是靠发展来不断巩固和推进的。社会主义要强大，体现优越性，关键在发展。参见2023版教材第202页。","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"single","stem":"正式把建立社会主义市场经济体制确立为我国经济体制改革的目标是在","options":[{"label":"A","text":"党的十三大"},{"label":"B","text":"党的十四大"},{"label":"C","text":"党的十四届三中全会"},{"label":"D","text":"党的十五大"}],"answer":"B","answerText":"B","analysis":"在建立什么样的经济体制问题上，江泽民根据邓小平南方谈话精神，明确提出使用“社会主义市场经济体制”这个提法。党的十四大正式把建立社会主义市场经济体制确立为我国经济体制改革的目标。党的十四届三中全会通过的《中共中央关于建立社会主义市场经济体制若干问题的决定》，勾画了建立社会主义市场经济体制的蓝图和基本框架。","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"single","stem":"根据“三个代表”重要思想，要在更大程度上发挥市场在资源配置中的","options":[{"label":"A","text":"决定性作用"},{"label":"B","text":"主导性作用"},{"label":"C","text":"关键性作用"},{"label":"D","text":"基础性作用"}],"answer":"D","answerText":"D","analysis":"根据“三个代表”重要思想，建立社会主义市场经济体制，要要在更大程度上发挥市场在资源配置中的基础性作用。党的十八届三中全会通过的《中共中央关于全面深化改革若干重大问题的决定》明确提出，紧紧围绕使市场在资源配置中起决定性作用深化经济体制。","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"single","stem":"（）我国正式加入世界贸易组织，标志着我国对外开放进入一个新的阶段","options":[{"label":"A","text":"2001年11月"},{"label":"B","text":"2001年12月"},{"label":"C","text":"2002年11月"},{"label":"D","text":"2002年12月"}],"answer":"B","answerText":"B","analysis":"2001年11月，在卡塔尔首都多哈举行的世界贸易组织第四届部长级会议通过中国加入世界贸易组织的决定，同年12月，中国正式加入世界贸易组织。","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"single","stem":"根据“三个代表“”总要思想，坚持中国共产党的领导，核心是","options":[{"label":"A","text":"加强党的执政能力建设"},{"label":"B","text":"坚持用马克思主义武装全党"},{"label":"C","text":"坚持党的先进性"},{"label":"D","text":"坚持正确的用人导向"}],"answer":"C","answerText":"C","analysis":"坚持中国共产党的领导，核心是坚持党的先进性。重点是加强党的执政能力建设。","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"single","stem":"根据“三个代表“”总要思想，领导干部一定要讲学习、讲政治、讲正气。其中（）是前提。","options":[{"label":"A","text":"讲学习"},{"label":"B","text":"讲政治"},{"label":"C","text":"讲正气"},{"label":"D","text":"讲纪律"}],"answer":"A","answerText":"A","analysis":"领导干部一定要讲学习、讲政治、讲正气。讲学习是前提，讲政治是核心。","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"single","stem":"“三个代表”重要思想在邓小平理论的基础上，","options":[{"label":"A","text":"创造性地回答了什么是社会主义、怎样建设社会主义的问题"},{"label":"B","text":"创造性地回答了建设什么样的党、怎样建设党的问题"},{"label":"C","text":"进一步回答了建设什么样的党、怎样建设党的问题"},{"label":"D","text":"创造性地回答了新形势下实现什么样的发展、怎样发展"}],"answer":"B","answerText":"B","analysis":"“三个代表”重要思想在邓小平理论的基础上，进一步回答了什么是社会主义、怎样建设社会主义的问题，创造性地回答了建设什么样的党、怎样建设党的问题。","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"multi","stem":"根据“三个代表”重要思想，（）始终是推动我国先进生产力发展和社会全面进步的根本力量。","options":[{"label":"A","text":"科技"},{"label":"B","text":"工人"},{"label":"C","text":"农民"},{"label":"D","text":"知识分子"}],"answer":"BCD","answerText":"BCD","analysis":"广大工人、农民、知识分子始终是推动我国先进生产力发展和社会全面进步的根本力量。","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"multi","stem":"建立社会主义市场经济体制，必须坚持和完善公有制为主体、多种所有制经济共同发展的社会主义基本经济制度。根据这一要求，","options":[{"label":"A","text":"必须毫不动摇地巩固和发展公有制经济"},{"label":"B","text":"必须毫不动摇地巩固和发展私有制经济"},{"label":"C","text":"必须毫不动摇地鼓励、支持和引导非公有制经济发展"},{"label":"C","text":"必须毫不动摇地鼓励、支持和引导公有制经济发展"}],"answer":"AC","answerText":"AC","analysis":"建立社会主义市场经济体制，必须坚持和完善公有制为主体、多种所有制经济共同发展的社会主义基本经济制度。一方面，必须毫不动摇地巩固和发展公有制经济。另一方面，必须毫不动摇地鼓励、支持和引导非公有制经济发展。","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"multi","stem":"根据“三个代表”重要思想，建立社会主义市场经济体制，必须坚持和完善公有制为主体、多种所有制经济共同发展的社会主义基本经济制度。公有制的主体地位主要体现在","options":[{"label":"A","text":"公有资产在社会总资产中占优势地位"},{"label":"B","text":"国有企业在社会企业中占优势地位"},{"label":"C","text":"国有经济控制国民经济命脉，对经济发展起决定性作用"},{"label":"D","text":"国有经济控制国民经济命脉，对经济发展起主导作用"}],"answer":"AD","answerText":"AD","analysis":"公有制的主体地位主要体现在：公有资产在社会总资产中占优势地位；国有经济控制国民经济命脉，对经济发展起主导作用。","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"multi","stem":"在加入世界贸易组织谈判过程中，江泽民阐明了我国加入世界贸易组织的原则，包括","options":[{"label":"A","text":"中国加入世界贸易组织是中国经济发展和改革开放的需要，同样世界贸易组织也需要中国。没有中国参加，世界贸易组织是不完整的，也不利于世界经济的发展"},{"label":"B","text":"中国已经是发达国家，只能以发达国家的条件加入世界贸易组织。"},{"label":"C","text":"中国是一个发展中国家，社会生产力还不发达，只能以发展中国家的条件加入世界贸易组织"},{"label":"D","text":"中国加入世界贸易组织，权利和义务一定要平衡，中国不会接受过高的、超出中国承受能力的要价。"}],"answer":"ACD","answerText":"ACD","analysis":"在加入世界贸易组织谈判过程中，江泽民阐明了我国加入世界贸易组织的原则。第一，中国加入世界贸易组织是中国经济发展和改革开放的需要，同样世界贸易组织也需要中国。没有中国参加，世界贸易组织是不完整的，也不利于世界经济的发展。第二，中国是一个发展中国家，社会生产力还不发达，只能以发展中国家的条件加入世界贸易组织。第三，中国加入世界贸易组织，权利和义务一定要平衡，中国不会接受过高的、超出中国承受能力的要价。遵照这些指导原则，中国在加入世界贸易组织谈判过程中始终掌握主动权。","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"judge","stem":"发挥市场机制的作用和国家宏观调控，是社会主义市场经济的本质要求。","options":[],"answer":"√","answerText":"对","analysis":"","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"short","stem":"怎样准确把握“三个代表”重要思想的核心观点？","options":[],"answer":null,"answerText":"中国共产党必须始终代表中国先进生产力的发展要求,代表中国先进文化的前进方向，代表中国最广大人民的根本利益，这是我们党的立党之本、执政之基、力量之源。 始终代表中国先进生产力的发展要求，就是党的理论、路线、纲领、方针、政策和各项工作，必须努力符合生产力发展的规律，体现不断推动社会生产力的解放和发展的要求，尤其要体现推动先进生产力发展的要求，通过发展生产力不断提高人民群众的生活水平。 始终代表中国先进文化的前进方向，就是党的理论、路线、纲领、方针、政策和各项工作，必须努力体现发展面向现代化、面向世界、面向未来的，民族的科学的大众的社会主义文化的要求，促进全民族思想道德素质和科学文化素质的不断提高，为我国经济发展和社会进步提供精神动力和智力支持。 始终代表中国最广大人民的根本利益，就是党的理论、路线、纲领、方针、政策和各项工作，必须坚持把人民的根本利益作为出发点和归宿，充分发挥人民群众的积极性主动性创造性，在社会不断发展进步的基础上，使人民群众不断获得切实的经济、政治、文化利益。","analysis":"","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"short","stem":"怎样全面把握“三个代表”重要思想的主要内容？","options":[],"answer":null,"answerText":"（1）发展是党执政兴国的第一要务 （2）建设社会主义市场经济体制 （3）全面建设小康社会 （4）建设社会主义政治文明 （5）实施“引进来”和“走出去”相结合的对外开放战略 （6）推进党的建设新的伟大工程。 “三个代表”重要思想是一个完整的科学体系，除了上述主要内容以外，还包括关于大力弘扬与时俱进的精神，社会主义初级阶段的基本纲领，紧紧围绕打得赢、不变质两个历史性课题加强国防和军队建设，坚持和发展爱国统一战线理论，中国特色社会主义外交和国际战略， 推进祖国完全统一，提出发展两岸关系的八项主张，等等。","analysis":"","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"short","stem":"如何理解“三个代表”重要思想的历史地位？","options":[],"answer":null,"answerText":"第一，中国特色社会主义理论体系的丰富发展。“三个代表”重要思想是对马克思列宁主义、毛泽东思想和邓小平理论的继承和发展，是中国特色社会主义理论体系的重要组成部分。“三个代表”重要思想揭示了中国特色社会主义，是社会主义物质文明、政治文明和精神文明的有机统一，加深了我们对建设中国特色社会主义规律性认识。 第二，加强和改进党的建设、推进中国特色社会主义事业的强大理论武器。“三个代表”重要思想科学地揭示了执政党建设的规律，赋予了党的指导思想、党的宗旨和党的任务以鲜明的时代内容和时代特征，形成了崭新的马克思主义建党学说。“三个代表”重要思想把发展先进生产力、发展先进文化和实现最广大人民的根本利益统一起来，从深层次上揭示了社会主义制度不断完善和发展的途径。 总之，“三个代表”重要思想提出的一系列关于中国特色社会主义的发展道路、发展阶段、发展战略、根本目的、根本任务、发展动力、依靠力量、国际战略等重要思想，是完整科学的理论体系，是中国特色社会主义理论体系的重要组成部分，是我们党必须长期坚持的指导思想。","analysis":"","chapter":"第七章 “三个代表”重要思想  学习自测题与解析"},{"type":"single","stem":"科学发展观的第一要义是","options":[{"label":"A","text":"推动经济社会发展"},{"label":"B","text":"以人为本"},{"label":"C","text":"全面协调可持续"},{"label":"D","text":"统筹兼顾"}],"answer":"A","answerText":"A","analysis":"推动经济社会发展是科学发展观的第一要义。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"single","stem":"科学发展观的核心立场是","options":[{"label":"A","text":"推动经济社会发展"},{"label":"B","text":"以人为本"},{"label":"C","text":"全面协调可持续"},{"label":"D","text":"统筹兼顾"}],"answer":"B","answerText":"B","analysis":"以人为本是科学发展观的核心立场","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"single","stem":"科学发展观的基本要求是","options":[{"label":"A","text":"推动经济社会发展"},{"label":"B","text":"以人为本"},{"label":"C","text":"全面协调可持续"},{"label":"D","text":"统筹兼顾"}],"answer":"C","answerText":"C","analysis":"全面协调可持续是科学发展观的基本要求","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"single","stem":"科学发展观的根本方法是","options":[{"label":"A","text":"推动经济社会发展"},{"label":"B","text":"以人为本"},{"label":"C","text":"全面协调可持续"},{"label":"D","text":"统筹兼顾"}],"answer":"D","answerText":"D","analysis":"统筹兼顾是科学发展观的根本方法。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"single","stem":"作出了21世纪头二十年对我国来说是一个必须紧紧抓住并且可以大有作为的重要战略机遇期的重大判断是在","options":[{"label":"A","text":"党的十五大"},{"label":"B","text":"党的十六大"},{"label":"C","text":"党的十七大"},{"label":"D","text":"党的十八大"}],"answer":"B","answerText":"B","analysis":"党的十六大在综合分析进入新世纪后国际国内形势变化的基础上，作出了21世纪头二十年对我国来说是一个必须紧紧抓住并且可以大有作为的重要战略机遇期的重大判断。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"single","stem":"全面协调可持续中的“全面”是指：","options":[{"label":"A","text":"发展要有协调性、均衡性，各个方面、各个环节的发展要相互适应、相互促进"},{"label":"B","text":"发展要有全面性、整体性，不仅经济发展，而且各个方面都要发展"},{"label":"C","text":"发展要有持久性、连续性，不仅当前要发展，而且要保证长远发展"},{"label":"D","text":"发展要有速度、效率、时间，不仅追求公平、正义、平衡"}],"answer":"B","answerText":"B","analysis":"全面协调可持续中的“全面”是指发展要有全面性、整体性，不仅经济发展，而且各个方面都要发展。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"single","stem":"全面协调可持续中的 “协调”是指：","options":[{"label":"A","text":"发展要有协调性、均衡性，各个方面、各个环节的发展要相互适应、相互促进"},{"label":"B","text":"发展要有全面性、整体性，不仅经济发展，而且各个方面都要发展"},{"label":"C","text":"发展要有持久性、连续性，不仅当前要发展，而且要保证长远发展"},{"label":"D","text":"发展要有速度、效率、时间，不仅追求公平、正义、平衡"}],"answer":"A","answerText":"A","analysis":"“协调”是指发展要有协调性、均衡性，各个方面、各个环节的发展要相互适应、相互促进。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"single","stem":"全面协调可持续中的“可持续”是指：","options":[{"label":"A","text":"发展要有协调性、均衡性，各个方面、各个环节的发展要相互适应、相互促进"},{"label":"B","text":"发展要有全面性、整体性，不仅经济发展，而且各个方面都要发展"},{"label":"C","text":"发展要有持久性、连续性，不仅当前要发展，而且要保证长远发展"},{"label":"D","text":"发展要有速度、效率、时间，不仅追求公平、正义、平衡"}],"answer":"C","answerText":"C","analysis":"“可持续”是指发展要有持久性、连续性，不仅当前要发展，而且要保证长远发展。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"single","stem":"根据科学发展观，（）是加快转变经济发展方式的关键。","options":[{"label":"A","text":"全面深化经济体制改革"},{"label":"B","text":"实施创新驱动发展战略"},{"label":"C","text":"推动经济结构战略性调整"},{"label":"D","text":"促进区域协调发展"}],"answer":"A","answerText":"A","analysis":"全面深化经济体制改革是加快转变经济发展方式的关键；实施创新驱动发展战略，是转变经济发展方式的重大战略决策；推动经济结构战略性调整，是提升国民经济整体素质、赢得国际竞争主动权的根本途径，是加快转变经济发展方式的主攻方向。思政园丁版权所有。促进区域协调发展是我国现代化建设中的重大战略。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"single","stem":"根据科学发展观，坚持中国特色社会主义政治发展道路，最根本的是要","options":[{"label":"A","text":"坚持党的领导"},{"label":"B","text":"坚持人民当家作主"},{"label":"C","text":"坚持依法治国"},{"label":"D","text":"坚持党的领导、人民当家作主和依法治国的有机统一"}],"answer":"D","answerText":"D","analysis":"坚持中国特色社会主义政治发展道路，最根本的是要坚持党的领导、人民当家作主和依法治国的有机统一。ABC表述不完整。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"single","stem":"构建社会主义和谐社会的总要求包括 ①富强文明②民主法治③公平正义④诚信友爱⑤充满活力⑥安定有序⑦人与自然和谐相处","options":[{"label":"A","text":"①②③④⑤⑥⑦"},{"label":"B","text":"①②③④⑤⑥"},{"label":"C","text":"②③④⑤⑥⑦"},{"label":"D","text":"①②③⑤⑥⑦"}],"answer":"C","answerText":"C","analysis":"民主法治、公平正义、诚信友爱、充满活力、安定有序、人与自然和谐相处，是构建社会主义和谐社会的总要求。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"single","stem":"胡锦涛指出：“（）是马克思主义政党的本质属性，是马克思主义政党的生命所系、力量所在。”","options":[{"label":"A","text":"先进性"},{"label":"B","text":"纯洁性"},{"label":"C","text":"革命性"},{"label":"D","text":"无产阶级属性"}],"answer":"A","answerText":"A","analysis":"胡锦涛指出：“先进性是马克思主义政党的本质属性，是马克思主义政党的生命所系、力量所在。”","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"multi","stem":"关于以人为本，下列说法正确的是","options":[{"label":"A","text":"以人为本，继承了中国的民本思想，但又与它存在着实质上的区别"},{"label":"B","text":"以人为本也不同于西方的人本主义"},{"label":"C","text":"以人为本是科学发展观的核心立场"},{"label":"D","text":"以人为本坚持了唯心主义的立场"}],"answer":"ABC","answerText":"ABC","analysis":"以人为本是科学发展观的核心立场。思政园丁。以人为本，继承了中国的民本思想，但又与它存在着实质上的区别。以人为本也不同于西方的人本主义。所以ABC正确。以人为本坚持了历史唯物主义的基本立场和基本观点。所以D错。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"multi","stem":"坚持以人为本，就要","options":[{"label":"A","text":"坚持发展为了人民，始终把最广人民的根本利益放在第一位"},{"label":"B","text":"坚持发展依靠人民，从人民的伟大创造中汲取智慧和力量"},{"label":"C","text":"坚持发展成果由人民共享，着力提高人民物质文化生活水平"},{"label":"D","text":"坚持必须培养高素质创新型人才"}],"answer":"ABC","answerText":"ABC","analysis":"坚持以人为本，就要坚持发展为了人民，始终把最广人民的根本利益放在第一位；就要坚持发展依靠人民，从人民的伟大创造中汲取智慧和力量；思政园丁版权所有。就要坚持发展成果由人民共享，着力提高人民物质文化生活水平。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"multi","stem":"实现（），是我国社会主义现代化建设的战略任务，也是加快形成新的经济发展方式、 促进经济持续健康发展的重要动力。","options":[{"label":"A","text":"工业化"},{"label":"B","text":"信息化"},{"label":"C","text":"城镇化"},{"label":"D","text":"农业现代化"}],"answer":"ABCD","answerText":"ABCD","analysis":"实现工业化、信息化、城镇化、农业现代化，是我国社会主义现代化建设的战略任务，也是加快形成新的经济发展方式、 促进经济持续健康发展的重要动力。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"multi","stem":"我们党领导人民在长期革命、建设、改革实践中，经过反复探索、不断总结，逐步建立起一套适合中国国情的社会主义政治制度。下列说法正确的有","options":[{"label":"A","text":"人民代表大会制度是我国的根本政治制度，是全国各族人民当家作主的根本途径和最高实现形式，是中国社会主义民主政治最鲜明的特点。"},{"label":"B","text":"中国共产党领导的多党合作和政治协商制度是符合我国国情、具有鲜明中国特色的社会主义新型政党制度。"},{"label":"C","text":"民族区域自治制度是我们党解决民族问题的一个重大创造"},{"label":"D","text":"完善基层群众自治制度，发展基层民主，是社会主义民主政治建设的基础"}],"answer":"ABCD","answerText":"ABCD","analysis":"坚持和完善社会主义政治制度。发展社会主义民主政治，最重要的就是要坚持好、发展好适合我国国情的社会主义政治制度。我们党领导人民在长期革命、建设、改革实践中，经过反复探索、不断总结，逐步建立起一套适合中国国情的社会主义政治制度。人民代表大会制度是我国的根本政治制度，是全国各族人民当家作主的根本途径和最高实现形式，是中国社会主义民主政治最鲜明的特点。思政园丁版权所有。中国共产党领导的多党合作和政治协商制度是符合我国国情、具有鲜明中国特色的社会主义新型政党制度。民族区域自治制度是我们党解决民族问题的一个重大创造。完善基层群众自治制度，发展基层民主，是社会主义民主政治建设的基础。胡锦涛反复强调，这些制度，集中体现了我国社会主义民主政治的特点和优势，必须始终不渝地坚持、发展和完善。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"multi","stem":"社会主义核心价值体系的基本内容包括","options":[{"label":"A","text":"马克思主义指导思想"},{"label":"B","text":"中国特色社会主义共同理想"},{"label":"C","text":"以爱国主义为核心的民族精神和以改革创新为核心的时代精神"},{"label":"D","text":"社会主义荣辱观"}],"answer":"ABCD","answerText":"ABCD","analysis":"马克思主义指导思想、中国特色社会主义共同理想、以爱国主义为核心的民族精神和以改革创新为核心的时代精神、社会主义荣辱观，共同构成社会主义核心价值体系的基本内容。它鲜明地回答了在新的历史条件下，我们党用什么样的精神旗帜团结带领全体人民开拓前进、中华民族以什么样的精神风貌屹立于世界民族之林的重大问题。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"multi","stem":"2012年11月，中共十八大报告明确提出“三个倡导”，是对社会主义核心价值观的最新概括。这“三个倡导”包括","options":[{"label":"A","text":"倡导富强、民主、文明、和谐"},{"label":"B","text":"倡导自由、平等、公正、法治"},{"label":"C","text":"倡导富强、文明、和谐、美丽"},{"label":"D","text":"倡导爱国、敬业、诚信、友善"}],"answer":"ABD","answerText":"ABD","analysis":"2012年11月，中共十八大报告明确提出“三个倡导”，即“倡导富强、民主、文明、和谐，倡导自由、平等、公正、法治，倡导爱国、敬业、诚信、友善，积极培育社会主义核心价值观”，这是对社会主义核心价值观的最新概括。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"multi","stem":"推动形成人与自然和谐发展现代化建设新格局，要","options":[{"label":"A","text":"珍惜每一寸国土"},{"label":"B","text":"全面促进资源节约"},{"label":"C","text":"加大生态环境保护力度"},{"label":"D","text":"加快建立生态文明制度"}],"answer":"ABCD","answerText":"ABCD","analysis":"推动形成人与自然和谐发展现代化建设新格局，一是珍惜每一寸国土，二是全面促进资源节约，三是加大生态环境保护力度，四是加快建立生态文明制度。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"multi","stem":"胡锦涛指出：“新形势下，党面临( )的是长期的、复杂的、严峻的”","options":[{"label":"A","text":"执政考验"},{"label":"B","text":"改革开放考验"},{"label":"C","text":"外部环境考验"},{"label":"D","text":"市场经济考验"}],"answer":"ABCD","answerText":"ABCD","analysis":"胡锦涛指出：“新形势下，党面临的执政考验、改革开放考验、市场经济考验、外部环境考验是长期的、复杂的、严峻的，精神懈怠危险、能力不足危险、脱离群众危险、消极腐败危险更加尖锐地摆在全党面前。”","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"multi","stem":"胡锦涛指出：新形势下，以下哪些( )更加尖锐地摆在全党面前。","options":[{"label":"A","text":"精神懈怠危险"},{"label":"B","text":"能力不足危险"},{"label":"C","text":"脱离群众危险"},{"label":"D","text":"消极腐败危险"}],"answer":"ABCD","answerText":"ABCD","analysis":"胡锦涛指出：“新形势下，党面临的执政考验、改革开放考验、市场经济考验、外部环境考验是长期的、复杂的、严峻的，精神懈怠危险、能力不足危险、脱离群众危险、消极腐败危险更加尖锐地摆在全党面前。”","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"multi","stem":"科学发展观的历史地位包括","options":[{"label":"A","text":"是中国特色社会主义理论体系的开篇之作"},{"label":"B","text":"是21世纪马克思主义"},{"label":"C","text":"是中国特色社会主义理论体系在新世纪新阶段的接续发展"},{"label":"D","text":"是全面建设小康社会、加快推进社会主义现代化的根本指针"}],"answer":"CD","answerText":"CD","analysis":"科学发展观是中国特色社会主义理论体系在新世纪新阶段的接续发展，是全面建设小康社会、加快推进社会主义现代化的根本指针。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"judge","stem":"以人为本，实质上就是中国古代的民本思想。","options":[],"answer":"×","answerText":"错","analysis":"以人为本，继承了中国古代的民本思想，但又与它存在着实质上的区别。以人文本，坚持了历史唯物主义的基本立场和基本观点。而中国古代的民本思想和西方的人本主义，站在唯心主义的立场上。这是他们的根本区别。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"judge","stem":"建设生态文明，实质上就是要建设以资源环境承载力为基础、以自然规律为准则、以可持续发展为目标的资源节约型、 环境友好型社会。","options":[],"answer":"√","answerText":"对","analysis":"略，详见2023年版教材252页。","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"short","stem":"如何理解科学发展观的科学内涵？","options":[],"answer":null,"answerText":"科学发展观，第一要义是发展，核心是以人为本， 基本要求是全面协调可持续，根本方法是统筹兼顾。","analysis":"","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"short","stem":"如何把握科学发展观的主要内容？","options":[],"answer":null,"answerText":"实现科学发展，必须加快转变经济发展方式， 发展社会主义民主政治，推进社会主义文化强国建设， 构建社会主义和谐社会，推进生态文明建设，全面提高党的建设科学化水平。","analysis":"","chapter":"第八章 科学发展观  学习自测题与解析"},{"type":"short","stem":"如何理解科学发展观的历史地位？","options":[],"answer":null,"answerText":"科学发展观科学发展观是中国特色社会主义理论体系在新世纪新阶段的接续发展，是全面建设小康社会、加快推进社会主义现代化的根本指针。","analysis":"","chapter":"第八章 科学发展观  学习自测题与解析"}];
+
+  var state = null;
+  var session = null;       // 当前刷题会话
+  var curTab = 'home';      // home | quiz | wrong | mine
+  var curBankId = null;     // 题库详情页
+
+  /* ---------- 工具 ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function uid() { return 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function toast(msg) {
+    var t = document.createElement('div');
+    t.className = 'toast'; t.textContent = msg;
+    document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 1800);
+  }
+  function typeName(t) { return TYPE_NAMES[t] || t; }
+  function typeBadge(t) { return TYPE_BADGE[t] || 'tb-short'; }
+  function answerLabel(q) {
+    if (!q.answer) return '<span class="noans">未标答案</span>';
+    if (q.type === 'judge') return q.answer === '√' ? '正确' : '错误';
+    return q.answer;
+  }
+
+  /* ---------- 存储 ---------- */
+  function loadState() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && s.version === 1 && s.banks && s.questions) return s;
+      }
+    } catch (e) {}
+    return null;
+  }
+  function saveState() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+    catch (e) { toast('⚠ 无法保存（浏览器存储被禁用，数据仅本次有效）'); }
+  }
+  function initState() {
+    // 内置题库：按章节建立
+    var chapters = [];
+    var seenCh = {};
+    BUILTIN_QUESTIONS.forEach(function (q) {
+      if (!seenCh[q.chapter]) { seenCh[q.chapter] = true; chapters.push(q.chapter); }
+    });
+    var banks = chapters.map(function (ch, i) { return { id: 'b' + i, name: ch, builtin: true }; });
+    var questions = {};
+    var bankQids = {};
+    banks.forEach(function (b) { bankQids[b.id] = []; });
+    BUILTIN_QUESTIONS.forEach(function (q, i) {
+      var qid = 'q' + (i + 1);
+      var bIdx = chapters.indexOf(q.chapter);
+      var bankId = 'b' + (bIdx >= 0 ? bIdx : 0);
+      questions[qid] = {
+        id: qid, bankId: bankId,
+        type: q.type, stem: q.stem, options: q.options || [],
+        answer: q.answer || null, answerText: q.answerText || '', analysis: q.analysis || '',
+        chapter: q.chapter || ''
+      };
+      bankQids[bankId].push(qid);
+    });
+    banks.forEach(function (b) { b.qids = bankQids[b.id] || []; });
+    return { version: 1, banks: banks, questions: questions, progress: {}, wrongIds: [], favIds: [], settings: {} };
+  }
+  function allQids() {
+    var ids = [];
+    state.banks.forEach(function (b) { ids = ids.concat(b.qids); });
+    return ids;
+  }
+  function bankById(id) {
+    for (var i = 0; i < state.banks.length; i++) if (state.banks[i].id === id) return state.banks[i];
+    return null;
+  }
+  function bankOf(qid) {
+    var q = state.questions[qid];
+    if (!q) return null;
+    return bankById(q.bankId);
+  }
+  function qStats(qid) {
+    var p = state.progress[qid];
+    if (!p) return { seen: 0, right: 0, wrong: 0, acc: null };
+    var seen = p.seen || 0, right = p.right || 0;
+    return { seen: seen, right: right, wrong: (p.wrong || 0), acc: seen ? Math.round(right / seen * 100) : null };
+  }
+  function bankStats(bankId) {
+    var b = bankById(bankId); if (!b) return { total: 0, seen: 0, right: 0, acc: null };
+    var seen = 0, right = 0;
+    (b.qids || []).forEach(function (id) { var s = qStats(id); seen += s.seen; right += s.right; });
+    return { total: b.qids.length, seen: seen, right: right, acc: seen ? Math.round(right / seen * 100) : null };
+  }
+
+  /* ---------- 渲染入口 ---------- */
+  function render() {
+    if (session) { renderQuiz(); return; }
+    if (curTab === 'quiz') { renderQuizSetup(); return; }
+    if (curTab === 'wrong') { renderWrong(); return; }
+    if (curTab === 'mine') { renderMine(); return; }
+    renderHome();
+  }
+  function setTab(t) {
+    curTab = t; curBankId = null; session = null;
+    var tabs = document.querySelectorAll('#tabbar .tab');
+    tabs.forEach(function (el) { el.classList.toggle('on', el.dataset.tab === t); });
+    render();
+  }
+
+  /* ---------- 首页（题库） ---------- */
+  function renderHome() {
+    var total = allQids().length;
+    var seen = 0, right = 0;
+    state.banks.forEach(function (b) { var s = bankStats(b.id); seen += s.seen; right += s.right; });
+    var acc = seen ? Math.round(right / seen * 100) : 0;
+    var h = '';
+    h += '<div class="stat-row">' +
+      '<div class="stat-box"><div class="num">' + total + '</div><div class="lbl">总题目</div></div>' +
+      '<div class="stat-box"><div class="num">' + seen + '</div><div class="lbl">已练习</div></div>' +
+      '<div class="stat-box"><div class="num">' + acc + '%</div><div class="lbl">正确率</div></div>' +
+      '</div>';
+    h += '<div class="row-btns" style="margin:0 0 12px">' +
+      '<button class="btn" onclick="App.startAll()">开始刷题</button>' +
+      '<button class="btn ghost" onclick="App.openImport()">导入题目</button>' +
+      '</div>';
+    h += '<div class="row-btns" style="margin:0 0 12px">' +
+      '<button class="btn gray small" style="flex:1" onclick="App.newBank()">＋ 新建题库</button>' +
+      '<button class="btn gray small" style="flex:1" onclick="App.search()">🔍 搜索题目</button>' +
+      '</div>';
+
+    state.banks.forEach(function (b) {
+      var s = bankStats(b.id);
+      var practiced = s.seen ? (s.seen >= s.total ? '已完成' : s.seen + '/' + s.total) : '未开始';
+      h += '<div class="card bank-card" onclick="App.openBank(\'' + b.id + '\')">' +
+        '<div class="bank-name">' + esc(b.name) + ' <span class="' + (b.builtin ? 'tag-builtin' : 'tag-user') + '">' + (b.builtin ? '内置' : '自建') + '</span></div>' +
+        '<div class="bank-meta">' + s.total + ' 题 · ' + practiced + '</div>' +
+        '<div class="progress-outer"><div class="progress-inner ' + (s.acc !== null && s.acc >= 80 ? 'ok' : '') + '" style="width:' + (s.total ? Math.min(100, s.seen / s.total * 100) : 0) + '%"></div></div>' +
+        '<div class="bank-foot"><span class="acc">正确率 <b>' + (s.acc === null ? '—' : s.acc + '%') + '</b></span>' +
+        '<button class="btn small plain" onclick="event.stopPropagation();App.startBank(\'' + b.id + '\')">刷题</button></div>' +
+        '</div>';
+    });
+    document.getElementById('view').innerHTML = '<div class="screen">' + h + '</div>';
+  }
+
+  function openBank(id) {
+    curBankId = id;
+    var b = bankById(id); if (!b) { setTab('home'); return; }
+    var s = bankStats(id);
+    var h = '<div class="back-row"><button class="icon-btn" onclick="App.setTab(\'home\')">←</button><div class="ttl">' + esc(b.name) + '</div></div>';
+    h += '<div class="stat-row">' +
+      '<div class="stat-box"><div class="num">' + s.total + '</div><div class="lbl">题目</div></div>' +
+      '<div class="stat-box"><div class="num">' + s.seen + '</div><div class="lbl">已练</div></div>' +
+      '<div class="stat-box"><div class="num">' + (s.acc === null ? '—' : s.acc + '%') + '</div><div class="lbl">正确率</div></div></div>';
+    h += '<div class="row-btns" style="margin:0 0 12px"><button class="btn" onclick="App.startBank(\'' + b.id + '\')">刷本套题</button>' +
+      '<button class="btn ghost" onclick="App.editBank(\'' + b.id + '\')">管理</button></div>';
+    h += '<div class="search-wrap"><span class="search-ic">🔍</span><input id="bankSearch" placeholder="搜索本题库题目…" oninput="App.filterBank()"></div>';
+    h += '<div id="bankList">' + bankQuestionList(b) + '</div>';
+    document.getElementById('view').innerHTML = '<div class="screen">' + h + '</div>';
+  }
+  function bankQuestionList(b) {
+    var kw = (document.getElementById('bankSearch') || {}).value || '';
+    var h = '';
+    var shown = 0;
+    (b.qids || []).forEach(function (id) {
+      var q = state.questions[id]; if (!q) return;
+      if (kw && q.stem.indexOf(kw) < 0 && (q.answerText || '').indexOf(kw) < 0) return;
+      shown++;
+      var st = qStats(id);
+      h += '<div class="q-item" onclick="App.viewQuestion(\'' + id + '\')">' +
+        '<div class="q-main"><span class="type-badge ' + typeBadge(q.type) + '">' + typeName(q.type) + '</span>' +
+        '<div class="q-stem">' + esc(q.stem) + '</div>' +
+        '<div class="q-answer">' + answerLabel(q) + ' · ' + (st.seen ? '已练' + st.seen + '次' : '未练') + '</div></div>' +
+        '<div class="q-actions"><span class="fav-btn" onclick="event.stopPropagation();App.toggleFav(\'' + id + '\')">' + (state.favIds.indexOf(id) >= 0 ? '⭐' : '☆') + '</span></div>' +
+        '</div>';
+    });
+    if (!shown) h = '<div class="empty"><span class="e-ic">🔎</span>没有匹配的题目</div>';
+    return h;
+  }
+  function filterBank() {
+    var el = document.getElementById('bankList');
+    if (!el) return;
+    el.innerHTML = bankQuestionList(bankById(curBankId));
+  }
+
+  /* ---------- 题目查看/编辑 ---------- */
+  function viewQuestion(qid) {
+    var q = state.questions[qid]; if (!q) return;
+    var h = '<div class="back-row"><button class="icon-btn" onclick="App.openBank(\'' + (q.bankId || state.banks[0].id) + '\')">←</button><div class="ttl">题目详情</div></div>';
+    h += '<div class="card"><span class="type-badge ' + typeBadge(q.type) + '">' + typeName(q.type) + '</span>';
+    h += '<div class="quiz-chapter" style="margin-top:6px">' + esc(q.chapter || bankById(q.bankId).name) + '</div>';
+    h += '<div class="quiz-stem" style="font-size:15px">' + esc(q.stem) + '</div>';
+    (q.options || []).forEach(function (o) {
+      var hl = q.answer && q.answer.indexOf(o.label) >= 0;
+      h += '<div class="opt-line" style="' + (hl ? 'background:var(--ok-soft);border-radius:8px;padding:6px' : '') + '"><span class="opt-lbl">' + esc(o.label) + '</span><span>' + esc(o.text) + '</span></div>';
+    });
+    h += '</div>';
+    if (q.answer) h += '<div class="card"><h3>答案</h3><div class="ans-box">' + (q.type === 'judge' ? (q.answer === '√' ? '正确（√）' : '错误（×）') : esc(q.answer)) + '</div></div>';
+    else if (q.answerText) h += '<div class="card"><h3>参考答案</h3><div class="ans-box">' + esc(q.answerText) + '</div></div>';
+    if (q.analysis) h += '<div class="card"><h3>解析</h3><div class="ana-box">' + esc(q.analysis) + '</div></div>';
+    h += '<div class="row-btns">' +
+      '<button class="btn ghost" onclick="App.editQuestion(\'' + qid + '\')">编辑</button>' +
+      '<button class="btn gray" onclick="App.moveQuestion(\'' + qid + '\')">移动题库</button>' +
+      '<button class="btn danger" onclick="App.deleteQuestion(\'' + qid + '\')">删除</button></div>';
+    document.getElementById('view').innerHTML = '<div class="screen">' + h + '</div>';
+  }
+
+  /* ---------- 刷题 ---------- */
+  var setup = { scope: 'all', bankId: null, types: 'all', order: 'seq', count: 0 };
+  function renderQuizSetup() {
+    var h = '<div class="section-title">选择题目范围</div>';
+    h += '<div class="chips">' +
+      '<div class="chip ' + (setup.scope === 'all' ? 'on' : '') + '" onclick="App.setupScope(\'all\')">全部题目</div>' +
+      '<div class="chip ' + (setup.scope === 'wrong' ? 'on' : '') + '" onclick="App.setupScope(\'wrong\')">错题本</div>' +
+      '<div class="chip ' + (setup.scope === 'fav' ? 'on' : '') + '" onclick="App.setupScope(\'fav\')">我的收藏</div>' +
+      '</div>';
+    h += '<div class="field-lbl">或选择单个题库</div><div class="chips">';
+    state.banks.forEach(function (b) {
+      var on = setup.scope === 'bank' && setup.bankId === b.id;
+      h += '<div class="chip ' + (on ? 'on' : '') + '" onclick="App.setupBank(\'' + b.id + '\')">' + esc(b.name) + '</div>';
+    });
+    h += '</div>';
+    h += '<div class="field-lbl">题型</div><div class="chips">' +
+      '<div class="chip ' + (setup.types === 'all' ? 'on' : '') + '" onclick="App.setupTypes(\'all\')">全部</div>' +
+      '<div class="chip ' + (setup.types === 'obj' ? 'on' : '') + '" onclick="App.setupTypes(\'obj\')">选择题/判断</div>' +
+      '<div class="chip ' + (setup.types === 'sub' ? 'on' : '') + '" onclick="App.setupTypes(\'sub\')">简答/材料</div>' +
+      '<div class="chip ' + (setup.types === 'single' ? 'on' : '') + '" onclick="App.setupTypes(\'single\')">单选</div>' +
+      '<div class="chip ' + (setup.types === 'multi' ? 'on' : '') + '" onclick="App.setupTypes(\'multi\')">多选</div>' +
+      '<div class="chip ' + (setup.types === 'judge' ? 'on' : '') + '" onclick="App.setupTypes(\'judge\')">判断</div>' +
+      '</div>';
+    h += '<div class="field-lbl">顺序</div><div class="chips">' +
+      '<div class="chip ' + (setup.order === 'seq' ? 'on' : '') + '" onclick="App.setupOrder(\'seq\')">顺序</div>' +
+      '<div class="chip ' + (setup.order === 'rand' ? 'on' : '') + '" onclick="App.setupOrder(\'rand\')">随机</div>' +
+      '</div>';
+    h += '<div class="field-lbl">数量</div><div class="chips">' +
+      '<div class="chip ' + (setup.count === 0 ? 'on' : '') + '" onclick="App.setupCount(0)">全部</div>' +
+      [10, 20, 30, 50].map(function (n) {
+        return '<div class="chip ' + (setup.count === n ? 'on' : '') + '" onclick="App.setupCount(' + n + ')">' + n + '题</div>';
+      }).join('') +
+      '</div>';
+    var pool = buildPool();
+    h += '<div class="hint" style="margin-top:14px">共 ' + pool.length + ' 题符合条件</div>';
+    h += '<div style="margin-top:16px"><button class="btn block" ' + (pool.length ? '' : 'disabled') + ' onclick="App.beginQuiz()">开始答题</button></div>';
+    document.getElementById('view').innerHTML = '<div class="screen">' + h + '</div>';
+  }
+  function buildPool() {
+    var ids = [];
+    if (setup.scope === 'all') ids = allQids();
+    else if (setup.scope === 'wrong') ids = state.wrongIds.slice();
+    else if (setup.scope === 'fav') ids = state.favIds.slice();
+    else if (setup.scope === 'bank') ids = (bankById(setup.bankId) || { qids: [] }).qids.slice();
+    var out = [];
+    ids.forEach(function (id) {
+      var q = state.questions[id]; if (!q) return;
+      if (setup.types === 'obj' && !(q.type === 'single' || q.type === 'multi' || q.type === 'judge')) return;
+      if (setup.types === 'sub' && !(q.type === 'short' || q.type === 'material' || q.type === 'essay')) return;
+      if (setup.types !== 'all' && setup.types !== 'obj' && setup.types !== 'sub' && q.type !== setup.types) return;
+      out.push(id);
+    });
+    return out;
+  }
+  function beginQuiz() {
+    var pool = buildPool();
+    if (!pool.length) { toast('没有符合条件的题目'); return; }
+    if (setup.order === 'rand') pool = shuffle(pool);
+    if (setup.count > 0) pool = pool.slice(0, setup.count);
+    session = { list: pool, idx: 0, right: 0, wrong: 0, answered: 0, results: [], done: false };
+    renderQuiz();
+    window.scrollTo(0, 0);
+  }
+  function shuffle(a) {
+    var arr = a.slice();
+    for (var i = arr.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+    }
+    return arr;
+  }
+  function currentQ() { return session ? state.questions[session.list[session.idx]] : null; }
+
+  var quizState = { selected: [], answered: false, revealed: false };
+  function renderQuiz() {
+    var q = currentQ();
+    if (!q || session.done) { renderResult(); return; }
+    quizState = { selected: [], answered: false, revealed: false };
+    var total = session.list.length;
+    var idx = session.idx;
+    var h = '<div id="quiz-top">' +
+      '<button class="icon-btn" onclick="App.quitQuiz()">✕</button>' +
+      '<div class="progress-outer"><div class="progress-inner" style="width:' + (idx / total * 100) + '%"></div></div>' +
+      '<span class="qc">' + (idx + 1) + '/' + total + '</span></div>';
+    h += '<div class="qc" style="color:var(--ok);font-weight:700;margin-bottom:2px">✓' + session.right + '　<span style="color:var(--bad)">✗' + session.wrong + '</span></div>';
+    h += '<div class="card">';
+    h += '<span class="type-badge ' + typeBadge(q.type) + '">' + typeName(q.type) + '</span>';
+    h += '<div class="quiz-chapter" style="margin-top:6px">' + esc(q.chapter || '') + '</div>';
+    h += '<div class="quiz-stem">' + esc(q.stem) + '</div>';
+    h += '<div id="optArea"></div>';
+    h += '<div id="fbArea"></div>';
+    h += '</div>';
+    h += '<div id="quizBottom"></div>';
+    document.getElementById('view').innerHTML = '<div class="screen">' + h + '</div>';
+    renderOptions(q);
+  }
+  function renderOptions(q) {
+    var area = document.getElementById('optArea');
+    if (!area) return;
+    var h = '';
+    if (q.type === 'judge') {
+      h = '<div class="row-btns" style="margin-top:4px">' +
+        '<button class="btn" id="judgeT" onclick="App.judgeAnswer(true)">√ 正确</button>' +
+        '<button class="btn gray" id="judgeF" onclick="App.judgeAnswer(false)">× 错误</button></div>';
+      area.innerHTML = h;
+    } else if (q.type === 'single' || q.type === 'multi') {
+      h = (q.options || []).map(function (o) {
+        return '<button class="opt-btn" data-label="' + esc(o.label) + '" onclick="App.pickOption(\'' + esc(o.label) + '\')">' +
+          '<span class="opt-lbl">' + esc(o.label) + '</span><span style="flex:1">' + esc(o.text) + '</span></button>';
+      }).join('');
+      area.innerHTML = h;
+      if (q.type === 'multi') {
+        area.insertAdjacentHTML('beforeend', '<div style="margin-top:4px"><button class="btn block" onclick="App.confirmMulti()">确认答案</button></div>');
+      }
+    } else {
+      // 主观题
+      area.innerHTML = '<div style="margin-top:4px"><button class="btn block ghost" onclick="App.revealAnswer()">显示参考答案</button></div>';
+    }
+  }
+  function pickOption(label) {
+    var q = currentQ(); if (!q || quizState.answered) return;
+    if (q.type === 'single') {
+      quizState.selected = [label];
+      submitObjective(q);
+    } else if (q.type === 'multi') {
+      var i = quizState.selected.indexOf(label);
+      if (i >= 0) quizState.selected.splice(i, 1); else quizState.selected.push(label);
+      var btns = document.querySelectorAll('.opt-btn');
+      btns.forEach(function (b) {
+        b.classList.toggle('sel', quizState.selected.indexOf(b.dataset.label) >= 0);
+      });
+    }
+  }
+  function confirmMulti() {
+    var q = currentQ(); if (!q || quizState.answered) return;
+    if (!quizState.selected.length) { toast('请先选择选项'); return; }
+    submitObjective(q);
+  }
+  function judgeAnswer(v) {
+    var q = currentQ(); if (!q || quizState.answered) return;
+    quizState.selected = [v ? '√' : '×'];
+    submitObjective(q);
+  }
+  function submitObjective(q) {
+    quizState.answered = true;
+    var ok = isCorrect(q);
+    showFeedback(q, ok);
+    var btns = document.querySelectorAll('.opt-btn');
+    btns.forEach(function (b) {
+      b.disabled = true;
+      var lbl = b.dataset.label;
+      var isAns = q.answer ? q.answer.indexOf(lbl) >= 0 : false;
+      var isSel = quizState.selected.indexOf(lbl) >= 0;
+      if (isAns) b.classList.add('correct');
+      else if (isSel) b.classList.add('wrong');
+      else b.classList.add('dim');
+    });
+    var jb = document.getElementById('judgeT'); if (jb) jb.disabled = true;
+    var jf = document.getElementById('judgeF'); if (jf) jf.disabled = true;
+    if (q.type === 'judge') {
+      var correctBtn = q.answer === '√' ? document.getElementById('judgeT') : document.getElementById('judgeF');
+      var wrongBtn = q.answer === '√' ? document.getElementById('judgeF') : document.getElementById('judgeT');
+      if (correctBtn) { correctBtn.classList.add('opt-btn'); correctBtn.classList.add('correct'); }
+      if (wrongBtn && !ok) { wrongBtn.classList.add('wrong'); }
+    }
+    record(q, ok);
+    renderBottom(q, ok);
+  }
+  function isCorrect(q) {
+    if (q.type === 'judge') {
+      return (q.answer === '√') === (quizState.selected[0] === '√');
+    }
+    if (!q.answer) return false;
+    var sel = quizState.selected.slice().sort().join('');
+    var ans = q.answer.split('').sort().join('');
+    return sel === ans;
+  }
+  function revealAnswer() {
+    var q = currentQ(); if (!q) return;
+    quizState.revealed = true;
+    var fb = document.getElementById('fbArea');
+    fb.innerHTML = '<div class="feedback ok"><div class="fb-title">📖 参考答案</div><div class="fb-detail">' + esc(q.answerText || q.answer || '（无参考答案）') + '</div></div>';
+    renderBottom(q, null);
+  }
+  function showFeedback(q, ok) {
+    var fb = document.getElementById('fbArea');
+    var h = '<div class="feedback ' + (ok ? 'ok' : 'bad') + '">';
+    h += '<div class="fb-title">' + (ok ? '✔ 回答正确' : '✘ 回答错误') + '</div>';
+    if (q.type !== 'judge') h += '<div class="fb-ans">正确答案：' + esc(q.answer || '（无）') + '</div>';
+    else h += '<div class="fb-ans">正确答案：' + (q.answer === '√' ? '正确' : '错误') + '</div>';
+    if (q.analysis) h += '<div class="fb-detail" style="margin-top:6px">' + esc(q.analysis) + '</div>';
+    h += '</div>';
+    fb.innerHTML = h;
+  }
+  function renderBottom(q, ok) {
+    var b = document.getElementById('quizBottom');
+    if (!b) return;
+    var isSub = q.type === 'short' || q.type === 'material' || q.type === 'essay';
+    var h = '<div class="row-btns">' +
+      '<button class="btn gray" onclick="App.toggleFav(\'' + q.id + '\');App.reRenderFav()">' + (state.favIds.indexOf(q.id) >= 0 ? '⭐ 已收藏' : '☆ 收藏') + '</button>';
+    if (isSub && !quizState.revealed && !quizState.answered) {
+      // 未显示答案
+    } else if (isSub && quizState.revealed) {
+      h += '<button class="btn ok" onclick="App.selfGrade(true)">我答对了</button>' +
+        '<button class="btn danger" onclick="App.selfGrade(false)">没答对</button>';
+    }
+    var isLast = session.idx >= session.list.length - 1;
+    h += '<button class="btn" onclick="App.nextQ()">' + (isLast ? '完成' : '下一题') + '</button></div>';
+    b.innerHTML = h;
+  }
+  function selfGrade(ok) {
+    var q = currentQ(); if (!q) return;
+    record(q, ok);
+    quizState.answered = true;
+    var fb = document.getElementById('fbArea');
+    fb.innerHTML = '<div class="feedback ' + (ok ? 'ok' : 'bad') + '"><div class="fb-title">' + (ok ? '✔ 已记录：掌握' : '✘ 已记录：未掌握') + '</div></div>';
+    renderBottom(q, ok);
+  }
+  function record(q, ok) {
+    var p = state.progress[q.id] || { seen: 0, right: 0, wrong: 0 };
+    p.seen = (p.seen || 0) + 1;
+    if (ok) { p.right = (p.right || 0) + 1; }
+    else { p.wrong = (p.wrong || 0) + 1; }
+    state.progress[q.id] = p;
+    if (!ok) { if (state.wrongIds.indexOf(q.id) < 0) state.wrongIds.push(q.id); }
+    else if (setup.scope === 'wrong') { removeFromArray(state.wrongIds, q.id); }
+    if (ok) session.right++; else session.wrong++;
+    session.answered++;
+    session.results.push({ qid: q.id, ok: ok });
+    saveState();
+  }
+  function removeFromArray(arr, v) {
+    var i = arr.indexOf(v); if (i >= 0) arr.splice(i, 1);
+  }
+  function nextQ() {
+    if (!session) return;
+    if (session.idx >= session.list.length - 1) { session.done = true; renderResult(); }
+    else { session.idx++; renderQuiz(); window.scrollTo(0, 0); }
+  }
+  function quitQuiz() {
+    if (session && !session.done && session.answered > 0) {
+      confirmDialog('确定退出本次刷题？已答进度会保留。', function () {
+        session = null;
+        setTab('quiz');
+      });
+      return;
+    }
+    session = null;
+    setTab('quiz');
+  }
+  function renderResult() {
+    var total = session.answered;
+    var right = session.right;
+    var acc = total ? Math.round(right / total * 100) : 0;
+    var cls = acc >= 80 ? 'ok-c' : (acc >= 60 ? 'mid-c' : 'bad-c');
+    var h = '<div class="card result-hero"><div class="big ' + cls + '">' + acc + '%</div><div class="sub">答对 ' + right + ' / ' + total + ' 题</div></div>';
+    var wrongList = session.results.filter(function (r) { return !r.ok; });
+    if (wrongList.length) {
+      h += '<div class="card"><h3>答错的题（' + wrongList.length + '）</h3>';
+      wrongList.forEach(function (r) {
+        var q = state.questions[r.qid]; if (!q) return;
+        h += '<div class="q-item" onclick="App.viewQuestion(\'' + r.qid + '\')"><div class="q-main">' +
+          '<span class="type-badge ' + typeBadge(q.type) + '">' + typeName(q.type) + '</span>' +
+          '<div class="q-stem">' + esc(q.stem) + '</div>' +
+          '<div class="q-answer">答案：' + answerLabel(q) + '</div></div></div>';
+      });
+      h += '</div>';
+    }
+    h += '<div class="row-btns">' +
+      '<button class="btn" onclick="App.beginQuiz()">再练一组</button>' +
+      '<button class="btn ghost" onclick="App.setTab(\'quiz\')">返回设置</button></div>';
+    document.getElementById('view').innerHTML = '<div class="screen">' + h + '</div>';
+  }
+  function reRenderFav() {
+    if (session && !session.done) { var b = document.getElementById('quizBottom'); if (b) renderBottom(currentQ(), null); }
+  }
+
+  /* ---------- 错题本 ---------- */
+  function renderWrong() {
+    var ids = state.wrongIds;
+    var h = '<div class="section-title">错题本 · ' + ids.length + ' 题</div>';
+    if (ids.length) {
+      h += '<div class="row-btns" style="margin:0 0 12px">' +
+        '<button class="btn" onclick="App.wrongPractice()">重练错题</button>' +
+        '<button class="btn gray" onclick="App.clearWrong()">清空错题本</button></div>';
+      ids.forEach(function (id) {
+        var q = state.questions[id]; if (!q) return;
+        h += '<div class="q-item" onclick="App.viewQuestion(\'' + id + '\')"><div class="q-main">' +
+          '<span class="type-badge ' + typeBadge(q.type) + '">' + typeName(q.type) + '</span>' +
+          '<div class="q-stem">' + esc(q.stem) + '</div>' +
+          '<div class="q-answer">答案：' + answerLabel(q) + '</div></div>' +
+          '<div class="q-actions"><button class="del-btn" onclick="event.stopPropagation();App.removeWrong(\'' + id + '\')">✕</button></div></div>';
+      });
+    } else {
+      h += '<div class="empty"><span class="e-ic">🎉</span>暂无错题，继续保持！</div>';
+    }
+    document.getElementById('view').innerHTML = '<div class="screen">' + h + '</div>';
+  }
+  function wrongPractice() {
+    setup.scope = 'wrong'; setup.types = 'all'; setTab('quiz');
+  }
+  function removeWrong(id) { removeFromArray(state.wrongIds, id); saveState(); renderWrong(); }
+  function clearWrong() {
+    confirmDialog('确定清空错题本？', function () {
+      state.wrongIds = []; saveState(); renderWrong(); toast('已清空');
+    });
+  }
+
+  /* ---------- 我的 ---------- */
+  function renderMine() {
+    var total = allQids().length;
+    var seen = 0, right = 0;
+    state.banks.forEach(function (b) { var s = bankStats(b.id); seen += s.seen; right += s.right; });
+    var favCount = state.favIds.length, wrongCount = state.wrongIds.length;
+    var h = '';
+    h += '<div class="stat-row">' +
+      '<div class="stat-box"><div class="num">' + total + '</div><div class="lbl">总题目</div></div>' +
+      '<div class="stat-box"><div class="num">' + favCount + '</div><div class="lbl">收藏</div></div>' +
+      '<div class="stat-box"><div class="num">' + wrongCount + '</div><div class="lbl">错题</div></div></div>';
+
+    h += '<div class="card"><h3>数据与导入</h3><div class="list-plain">' +
+      '<div class="li" onclick="App.openImport()"><div class="li-main"><div class="li-title">📥 导入题目（Word / PDF / 文本）</div><div class="li-sub">自动识别题目并分类到题库</div></div><span class="chev">›</span></div>' +
+      '<div class="li" onclick="App.exportData()"><div class="li-main"><div class="li-title">📤 导出全部数据</div><div class="li-sub">备份题库与进度为 JSON 文件</div></div><span class="chev">›</span></div>' +
+      '<div class="li" onclick="document.getElementById(\'importDataFile\').click()"><div class="li-main"><div class="li-title">📂 导入备份数据</div><div class="li-sub">从 JSON 文件恢复</div></div><span class="chev">›</span></div>' +
+      '<input type="file" id="importDataFile" accept=".json" style="display:none" onchange="App.importData(event)">' +
+      '</div></div>';
+
+    h += '<div class="card"><h3>使用帮助</h3><div class="list-plain">' +
+      '<div class="li" onclick="App.help()"><div class="li-main"><div class="li-title">❓ 使用说明</div><div class="li-sub">功能与导入格式介绍</div></div><span class="chev">›</span></div>' +
+      '</div></div>';
+
+    h += '<div class="danger-zone"><div class="hint" style="margin:0 0 8px">危险操作</div>' +
+      '<button class="btn danger small" onclick="App.resetAll()">重置所有数据（恢复内置题库）</button></div>';
+    document.getElementById('view').innerHTML = '<div class="screen">' + h + '</div>';
+  }
+  function help() {
+    showSheet(
+      '<h2>使用说明</h2>' +
+      '<div style="font-size:14px;line-height:1.8">' +
+      '<b>1. 刷题</b><br>首页点「开始刷题」或进入某题库点「刷题」。选择题点击选项即判分，多选先勾选再点「确认答案」，判断题点 √/×，简答题先「显示参考答案」再自评。<br><br>' +
+      '<b>2. 导入题目</b><br>支持 <b>.docx</b>、<b>.pdf</b>、<b>.txt</b> 文件，或直接粘贴题目文本。系统会自动识别题目、选项、答案与解析，并让你选择「放入哪个题库」（可自动按章节新建题库）。<br><br>' +
+      '<b>3. 分类管理</b><br>可新建多个题库，导入时选择目标题库；题目详情页可「移动题库」重新归类。<br><br>' +
+      '<b>4. 在手机上使用</b><br>把本 HTML 文件通过微信/QQ 发到手机，用浏览器打开；iOS Safari 或安卓 Chrome 菜单里选「添加到主屏幕」即可像 App 一样使用，全程离线、数据保存在本机。<br><br>' +
+      '<b>识别规则</b><br>识别「一、单选题/二、多选题/三、判断题/四、简答题」等小节；题目以「1．」编号；答案支持「参考答案：C」「（D）」「参考答案：对/错」等形式。</div>' +
+      '<div style="margin-top:14px"><button class="btn block" onclick="App.closeSheet()">知道了</button></div>'
+    );
+  }
+
+  /* ---------- 导入 ---------- */
+  var importData = { text: '', questions: [], selected: {}, target: '', newBankName: '', autoChapter: true };
+  function openImport() {
+    importData = { text: '', questions: [], selected: {}, target: '', newBankName: '', autoChapter: true };
+    showSheet(
+      '<h2>导入题目</h2>' +
+      '<div class="file-drop" onclick="document.getElementById(\'importFile\').click()"><span class="big-ic">📄</span>点击选择文件<br><span style="font-size:12px">支持 .docx / .pdf / .txt</span></div>' +
+      '<input type="file" id="importFile" accept=".docx,.pdf,.txt,.doc" style="display:none" onchange="App.handleImportFile(event)">' +
+      '<div class="hint">或直接粘贴题目文本</div>' +
+      '<textarea class="input" id="pasteText" placeholder="粘贴题目文本（含题目、选项、答案、解析）…"></textarea>' +
+      '<div style="margin-top:12px"><button class="btn block" onclick="App.doParsePaste()">解析粘贴内容</button></div>' +
+      '<div style="margin-top:12px"><button class="btn gray block" onclick="App.closeSheet()">取消</button></div>'
+    );
+  }
+  function handleImportFile(ev) {
+    var f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    var name = (f.name || '').toLowerCase();
+    var reader = new FileReader();
+    reader.onload = async function () {
+      var buf = new Uint8Array(reader.result);
+      try {
+        var text;
+        if (/\.docx$/.test(name)) text = await QuizCore.extractDocxText(buf);
+        else if (/\.pdf$/.test(name)) text = await QuizCore.extractPdfText(buf);
+        else if (/\.doc$/.test(name)) throw new Error('暂不支持旧版 .doc 格式，请用 Word/WPS 另存为 .docx 后导入，或直接粘贴文本。');
+        else text = new TextDecoder('utf-8').decode(buf);
+        if (!text || !text.trim()) throw new Error('未能从文件中提取到文本。');
+        doParse(text, f.name);
+      } catch (e) {
+        toast('导入失败：' + e.message);
+      }
+    };
+    reader.readAsArrayBuffer(f);
+  }
+  function doParsePaste() {
+    var t = document.getElementById('pasteText').value;
+    if (!t.trim()) { toast('请先粘贴题目文本'); return; }
+    doParse(t, '粘贴内容');
+  }
+  function doParse(text, sourceName) {
+    var r = QuizCore.parseQuizText(text);
+    var qs = r.questions;
+    // 过滤空题干
+    qs = qs.filter(function (q) { return q.stem && q.stem.trim().length > 1; });
+    if (!qs.length) { toast('未识别到题目，请检查文本格式'); return; }
+    importData.text = text;
+    importData.questions = qs;
+    importData.selected = {};
+    qs.forEach(function (q, i) {
+      var valid = (q.answer || (q.answerText && q.answerText.trim()));
+      importData.selected[i] = valid; // 默认勾选有答案的
+    });
+    importData.autoChapter = r.chapters && r.chapters.length > 1;
+    importData.target = state.banks[0] ? state.banks[0].id : '';
+    renderImportPreview(sourceName);
+  }
+  function renderImportPreview(src) {
+    var qs = importData.questions;
+    var h = '<h2>识别到 ' + qs.length + ' 道题</h2>';
+    h += '<div class="hint">来源：' + esc(src) + '　·　点击勾选要导入的题目</div>';
+    h += '<div class="check-line" style="justify-content:space-between"><span>全选 / 全不选</span><button class="btn small gray" onclick="App.toggleAllImport()">切换</button></div>';
+    var typeCount = {};
+    qs.forEach(function (q, i) {
+      typeCount[q.type] = (typeCount[q.type] || 0) + 1;
+      var valid = q.answer || (q.answerText && q.answerText.trim());
+      var hasAns = q.answer || (q.answerText && q.answerText.trim());
+      h += '<div class="check-line" style="align-items:flex-start">' +
+        '<input type="checkbox" ' + (importData.selected[i] ? 'checked' : '') + ' onchange="App.toggleImportSel(' + i + ')">' +
+        '<div style="flex:1;min-width:0">' +
+        '<span class="type-badge ' + typeBadge(q.type) + '">' + typeName(q.type) + '</span>' +
+        '<span style="font-size:13px;color:var(--muted)">' + (hasAns ? '答案 ' + (q.answer || q.answerText.slice(0, 8) + '…') : '⚠ 无答案') + '</span>' +
+        '<div class="q-stem" style="font-size:13px">' + esc(q.stem) + '</div></div></div>';
+    });
+    h += '<div class="hint">题型分布：' + Object.keys(typeCount).map(function (k) { return typeName(k) + ' ' + typeCount[k]; }).join(' · ') + '</div>';
+    h += '<div class="field-lbl">导入到哪个题库</div>';
+    h += '<div class="chips">' + state.banks.map(function (b) {
+      return '<div class="chip ' + (importData.target === b.id ? 'on' : '') + '" onclick="App.setImportTarget(\'' + b.id + '\')">' + esc(b.name) + '</div>';
+    }).join('') + '<div class="chip ' + (importData.target === '__new' ? 'on' : '') + '" onclick="App.setImportTarget(\'__new\')">＋ 新建题库</div></div>';
+    if (importData.target === '__new') {
+      h += '<input class="input" style="margin-top:10px" id="newBankName" placeholder="新题库名称" value="' + esc(importData.newBankName) + '" oninput="importData.newBankName=this.value">';
+    }
+    if (importData.autoChapter) {
+      h += '<div class="check-line"><input type="checkbox" ' + (importData.autoChapter ? 'checked' : '') + ' onchange="importData.autoChapter=this.checked">按识别出的章节自动新建多个题库</div>';
+    }
+    var selCount = Object.keys(importData.selected).filter(function (k) { return importData.selected[k]; }).length;
+    h += '<div style="margin-top:14px" class="row-btns">' +
+      '<button class="btn" ' + (selCount ? '' : 'disabled') + ' onclick="App.confirmImport()">导入 ' + (selCount || 0) + ' 题</button>' +
+      '<button class="btn gray" onclick="App.backToImport()">返回</button></div>';
+    showSheet(h);
+  }
+  function toggleImportSel(i) { importData.selected[i] = !importData.selected[i]; renderImportPreview(''); }
+  function toggleAllImport() {
+    var keys = Object.keys(importData.selected);
+    var any = keys.some(function (k) { return importData.selected[k]; });
+    keys.forEach(function (k) { importData.selected[k] = !any; });
+    renderImportPreview('');
+  }
+  function setImportTarget(id) { importData.target = id; renderImportPreview(''); }
+  function backToImport() { openImport(); }
+  function confirmImport() {
+    var qs = importData.questions;
+    var sel = Object.keys(importData.selected).filter(function (k) { return importData.selected[k]; }).map(Number);
+    if (!sel.length) { toast('请至少勾选一道题'); return; }
+    var added = 0, dup = 0, noAns = 0;
+    var existingStems = {};
+    Object.keys(state.questions).forEach(function (id) { existingStems[QuizCore.normStem(state.questions[id].stem)] = true; });
+
+    // 确定目标题库
+    var targetBanks = [];
+    if (importData.target === '__new') {
+      var nm = (importData.newBankName || '').trim();
+      if (!nm) { toast('请输入新题库名称'); return; }
+      var nb = { id: uid(), name: nm, builtin: false, qids: [] };
+      state.banks.push(nb); targetBanks = [nb.id];
+    } else {
+      targetBanks = [importData.target];
+    }
+
+    // 按章节自动建库
+    var chapterBankMap = {};
+    sel.forEach(function (i) {
+      var q = qs[i];
+      if (!q.answer && !(q.answerText && q.answerText.trim())) { noAns++; return; }
+      var targetBankId;
+      if (importData.autoChapter && q.chapter) {
+        var ch = q.chapter;
+        if (!chapterBankMap[ch]) {
+          var existing = state.banks.filter(function (b) { return b.name === ch; })[0];
+          if (existing) chapterBankMap[ch] = existing.id;
+          else {
+            var nb2 = { id: uid(), name: ch, builtin: false, qids: [] };
+            state.banks.push(nb2); chapterBankMap[ch] = nb2.id;
+          }
+        }
+        targetBankId = chapterBankMap[ch];
+      } else {
+        targetBankId = targetBanks[0];
+      }
+      var nstem = QuizCore.normStem(q.stem);
+      if (existingStems[nstem]) { dup++; return; }
+      existingStems[nstem] = true;
+      var qid = uid();
+      state.questions[qid] = {
+        id: qid, bankId: targetBankId, type: q.type, stem: q.stem,
+        options: q.options || [], answer: q.answer || null,
+        answerText: q.answerText || '', analysis: q.analysis || '', chapter: q.chapter || ''
+      };
+      var bank = bankById(targetBankId);
+      if (bank) bank.qids.push(qid);
+      added++;
+    });
+    saveState();
+    closeSheet();
+    var msg = '导入成功：新增 ' + added + ' 题';
+    if (dup) msg += '，跳过重复 ' + dup + ' 题';
+    if (noAns) msg += '，忽略无答案 ' + noAns + ' 题';
+    toast(msg);
+    if (curTab === 'home') renderHome();
+  }
+
+  /* ---------- 题库管理 ---------- */
+  function newBank() {
+    showSheet(
+      '<h2>新建题库</h2>' +
+      '<input class="input" id="nbName" placeholder="题库名称（如：时政100题）">' +
+      '<div style="margin-top:14px" class="row-btns"><button class="btn" onclick="App.createBank()">创建</button><button class="btn gray" onclick="App.closeSheet()">取消</button></div>'
+    );
+    setTimeout(function () { var i = document.getElementById('nbName'); if (i) i.focus(); }, 50);
+  }
+  function createBank() {
+    var nm = (document.getElementById('nbName').value || '').trim();
+    if (!nm) { toast('请输入名称'); return; }
+    state.banks.push({ id: uid(), name: nm, builtin: false, qids: [] });
+    saveState(); closeSheet(); toast('已创建「' + nm + '」');
+    renderHome();
+  }
+  function editBank(id) {
+    var b = bankById(id); if (!b) return;
+    showSheet(
+      '<h2>管理题库</h2>' +
+      '<div class="field-lbl" style="margin-top:0">题库名称</div>' +
+      '<input class="input" id="ebName" value="' + esc(b.name) + '">' +
+      '<div style="margin-top:14px" class="row-btns"><button class="btn" onclick="App.renameBank(\'' + id + '\')">保存名称</button></div>' +
+      (b.builtin ?
+        '<div class="hint" style="margin-top:12px">内置题库不可删除；如需清空进度可在「我的」重置。</div>' :
+        '<div class="danger-zone"><button class="btn danger small" onclick="App.deleteBank(\'' + id + '\')">删除该题库（' + b.qids.length + ' 题）</button></div>')
+    );
+  }
+  function renameBank(id) {
+    var nm = (document.getElementById('ebName').value || '').trim();
+    if (!nm) { toast('名称不能为空'); return; }
+    var b = bankById(id); b.name = nm; saveState(); closeSheet(); toast('已保存');
+    if (curBankId === id) openBank(id); else renderHome();
+  }
+  function deleteBank(id) {
+    confirmDialog('删除后题库内的题目也会被移除，确定？', function () {
+      var b = bankById(id);
+      (b.qids || []).forEach(function (qid) { delete state.questions[qid]; removeFromArray(state.wrongIds, qid); removeFromArray(state.favIds, qid); });
+      state.banks = state.banks.filter(function (x) { return x.id !== id; });
+      saveState(); closeSheet(); curBankId = null; renderHome(); toast('已删除题库');
+    });
+  }
+  function moveQuestion(qid) {
+    var q = state.questions[qid]; if (!q) return;
+    var h = '<h2>移动到哪个题库</h2><div class="chips">';
+    state.banks.forEach(function (b) {
+      if (b.id === q.bankId) return;
+      h += '<div class="chip" onclick="App.doMove(\'' + qid + '\',\'' + b.id + '\')">' + esc(b.name) + '</div>';
+    });
+    h += '</div><div style="margin-top:16px"><button class="btn gray block" onclick="App.closeSheet()">取消</button></div>';
+    showSheet(h);
+  }
+  function doMove(qid, targetBankId) {
+    var q = state.questions[qid];
+    var oldBank = bankById(q.bankId);
+    var newBank = bankById(targetBankId);
+    if (!oldBank || !newBank) { closeSheet(); return; }
+    removeFromArray(oldBank.qids, qid);
+    newBank.qids.push(qid);
+    q.bankId = targetBankId;
+    saveState(); closeSheet(); toast('已移动到「' + newBank.name + '」');
+    if (curBankId) openBank(curBankId);
+  }
+  function deleteQuestion(qid) {
+    var q = state.questions[qid]; if (!q) return;
+    confirmDialog('确定删除这道题？', function () {
+      var bank = bankById(q.bankId);
+      if (bank) removeFromArray(bank.qids, qid);
+      delete state.questions[qid];
+      removeFromArray(state.wrongIds, qid); removeFromArray(state.favIds, qid);
+      saveState(); toast('已删除');
+      if (curBankId) openBank(curBankId); else renderHome();
+    });
+  }
+  function editQuestion(qid) {
+    var q = state.questions[qid]; if (!q) return;
+    if (!importData.__editType) importData.__editType = q.type;
+    var optsStr = (q.options || []).map(function (o) { return o.label + '. ' + o.text; }).join('\n');
+    showSheet(
+      '<h2>编辑题目</h2>' +
+      '<div class="field-lbl" style="margin-top:0">题型</div><div class="chips">' +
+      ['single', 'multi', 'judge', 'short', 'material'].map(function (t) {
+        return '<div class="chip ' + (importData.__editType === t ? 'on' : '') + '" onclick="importData.__editType=\'' + t + '\';App.editQuestion(\'' + qid + '\')">' + typeName(t) + '</div>';
+      }).join('') + '</div>' +
+      '<div class="field-lbl">题干</div><textarea class="input" id="eqStem">' + esc(q.stem) + '</textarea>' +
+      '<div class="field-lbl">选项（每行一个，如：A. 选项内容）</div><textarea class="input" id="eqOpts">' + esc(optsStr) + '</textarea>' +
+      '<div class="field-lbl">答案（单选/多选填字母，判断填 √ 或 ×，简答留空）</div><input class="input" id="eqAns" value="' + esc(q.answer || '') + '">' +
+      '<div class="field-lbl">参考答案（简答/材料题）</div><textarea class="input" id="eqAnsText">' + esc(q.answerText || '') + '</textarea>' +
+      '<div class="field-lbl">解析</div><textarea class="input" id="eqAna">' + esc(q.analysis || '') + '</textarea>' +
+      '<div style="margin-top:14px" class="row-btns"><button class="btn" onclick="App.saveQuestion(\'' + qid + '\')">保存</button><button class="btn gray" onclick="App.closeSheet()">取消</button></div>'
+    );
+  }
+  function saveQuestion(qid) {
+    var q = state.questions[qid]; if (!q) return;
+    var stem = document.getElementById('eqStem').value.trim();
+    var optsText = document.getElementById('eqOpts').value.trim();
+    var ans = document.getElementById('eqAns').value.trim().toUpperCase();
+    var ansText = document.getElementById('eqAnsText').value.trim();
+    var ana = document.getElementById('eqAna').value.trim();
+    if (!stem) { toast('题干不能为空'); return; }
+    var options = [];
+    optsText.split('\n').forEach(function (line) {
+      line = line.trim(); if (!line) return;
+      var m = /^([A-HＡ-Ｈ])[．.、:：）)]\s*(.*)$/.exec(line);
+      if (m) options.push({ label: (m[1] >= 'Ａ' ? String.fromCharCode(m[1].charCodeAt(0) - 0xFEE0) : m[1]), text: m[2].trim() });
+    });
+    var type = importData.__editType || q.type;
+    if (ans === '对' || ans === '正确') ans = '√';
+    if (ans === '错' || ans === '错误') ans = '×';
+    q.stem = stem; q.options = options; q.type = type;
+    q.answer = ans || null; q.answerText = ansText; q.analysis = ana;
+    delete importData.__editType;
+    saveState(); closeSheet(); toast('已保存');
+    viewQuestion(qid);
+  }
+
+  /* ---------- 收藏 ---------- */
+  function toggleFav(qid) {
+    var i = state.favIds.indexOf(qid);
+    if (i >= 0) { state.favIds.splice(i, 1); toast('已取消收藏'); }
+    else { state.favIds.push(qid); toast('已收藏'); }
+    saveState();
+  }
+
+  /* ---------- 搜索 ---------- */
+  function search() {
+    showSheet('<h2>搜索题目</h2><div class="search-wrap"><span class="search-ic">🔍</span><input id="gSearch" placeholder="输入关键词…" oninput="App.doSearch()"></div><div id="gSearchResult"></div>');
+    setTimeout(function () { var i = document.getElementById('gSearch'); if (i) i.focus(); }, 50);
+  }
+  function doSearch() {
+    var kw = (document.getElementById('gSearch').value || '').trim();
+    var el = document.getElementById('gSearchResult');
+    if (!el) return;
+    if (!kw) { el.innerHTML = '<div class="hint">输入关键词搜索全部题目</div>'; return; }
+    var ids = allQids();
+    var h = ''; var n = 0;
+    ids.forEach(function (id) {
+      var q = state.questions[id]; if (!q) return;
+      if (q.stem.indexOf(kw) < 0 && (q.answerText || '').indexOf(kw) < 0 && (q.analysis || '').indexOf(kw) < 0) return;
+      n++;
+      h += '<div class="q-item" onclick="App.viewQuestion(\'' + id + '\')"><div class="q-main">' +
+        '<span class="type-badge ' + typeBadge(q.type) + '">' + typeName(q.type) + '</span>' +
+        '<div class="q-stem">' + esc(q.stem) + '</div>' +
+        '<div class="q-answer">答案：' + answerLabel(q) + '</div></div></div>';
+    });
+    if (!n) h = '<div class="empty">没有匹配结果</div>';
+    el.innerHTML = h;
+  }
+
+  /* ---------- 数据导入导出 ---------- */
+  function exportData() {
+    var blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '刷题助手数据备份.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+    toast('已导出备份文件');
+  }
+  function importData(ev) {
+    var f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var s = JSON.parse(reader.result);
+        if (!s || !s.banks || !s.questions) throw new Error('格式不对');
+        confirmDialog('导入备份将覆盖当前全部数据，确定？', function () {
+          state = s; state.version = 1;
+          saveState(); toast('已恢复备份');
+          render();
+        });
+      } catch (e) { toast('导入失败：' + e.message); }
+    };
+    reader.readAsText(f);
+    ev.target.value = '';
+  }
+  function resetAll() {
+    confirmDialog('确定重置？将删除所有自建题库、进度、错题与收藏，恢复内置题库。', function () {
+      state = initState();
+      saveState(); session = null; curBankId = null;
+      setTab('home'); toast('已重置');
+    });
+  }
+
+  /* ---------- 弹窗 ---------- */
+  function showSheet(html) {
+    var root = document.getElementById('modal-root');
+    root.innerHTML = '<div class="overlay" onclick="if(event.target===this)App.closeSheet()"><div class="sheet">' + html + '</div></div>';
+  }
+  function closeSheet() { document.getElementById('modal-root').innerHTML = ''; }
+  // 自定义确认框（Capacitor WebView 中 window.confirm 不显示，需自绘）
+  var __confirmCb = null;
+  function confirmDialog(msg, onYes) {
+    __confirmCb = onYes;
+    showSheet(
+      '<h2>确认操作</h2>' +
+      '<div style="font-size:14px;color:#444;line-height:1.6;margin-bottom:6px">' + esc(msg) + '</div>' +
+      '<div class="row-btns"><button class="btn danger" onclick="App.__onConfirmYes()">确定</button>' +
+      '<button class="btn gray" onclick="App.closeSheet()">取消</button></div>'
+    );
+  }
+  function onConfirmYes() {
+    var cb = __confirmCb; __confirmCb = null;
+    closeSheet();
+    if (typeof cb === 'function') cb();
+  }
+
+  /* ---------- 启动 ---------- */
+  function boot() {
+    state = loadState() || initState();
+    // 注入标签栏点击
+    document.querySelectorAll('#tabbar .tab').forEach(function (el) {
+      el.addEventListener('click', function () { setTab(el.dataset.tab); });
+    });
+    render();
+  }
+
+  window.App = {
+    setTab: setTab, openBank: openBank, filterBank: filterBank,
+    viewQuestion: viewQuestion,
+    startAll: function () { setup = { scope: 'all', bankId: null, types: 'all', order: 'seq', count: 0 }; setTab('quiz'); },
+    startBank: function (id) { setup = { scope: 'bank', bankId: id, types: 'all', order: 'seq', count: 0 }; setTab('quiz'); },
+    setupScope: function (s) { setup.scope = s; if (s !== 'bank') setup.bankId = null; renderQuizSetup(); },
+    setupBank: function (id) { setup.scope = 'bank'; setup.bankId = id; renderQuizSetup(); },
+    setupTypes: function (t) { setup.types = t; renderQuizSetup(); },
+    setupOrder: function (o) { setup.order = o; renderQuizSetup(); },
+    setupCount: function (n) { setup.count = n; renderQuizSetup(); },
+    beginQuiz: beginQuiz, pickOption: pickOption, confirmMulti: confirmMulti,
+    judgeAnswer: judgeAnswer, revealAnswer: revealAnswer, selfGrade: selfGrade,
+    nextQ: nextQ, quitQuiz: quitQuiz, toggleFav: toggleFav, reRenderFav: reRenderFav,
+    wrongPractice: wrongPractice, removeWrong: removeWrong, clearWrong: clearWrong,
+    openImport: openImport, handleImportFile: handleImportFile, doParsePaste: doParsePaste,
+    toggleImportSel: toggleImportSel, toggleAllImport: toggleAllImport,
+    setImportTarget: setImportTarget, confirmImport: confirmImport, backToImport: backToImport,
+    newBank: newBank, createBank: createBank, editBank: editBank, renameBank: renameBank,
+    deleteBank: deleteBank, moveQuestion: moveQuestion, doMove: doMove,
+    deleteQuestion: deleteQuestion, editQuestion: editQuestion, saveQuestion: saveQuestion,
+    search: search, doSearch: doSearch,
+    exportData: exportData, importData: importData, resetAll: resetAll, help: help,
+    showSheet: showSheet, closeSheet: closeSheet, __onConfirmYes: onConfirmYes
+  };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+
+</script>
+</body>
+</html>
